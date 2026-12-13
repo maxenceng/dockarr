@@ -10,6 +10,10 @@ services:
     volumes:
       - ./config:/config
       - ${CONFIG}/ts/state/grimmory:/var/lib/tailscale
+    # Tailscale replaces Docker's DNS with MagicDNS, so the "mariadb" service name doesn't resolve
+    # from this network namespace. Pin MariaDB's address and give it a hosts entry instead.
+    extra_hosts:
+      - mariadb:10.250.0.10
   grimmory:
     image: ghcr.io/grimmory-tools/grimmory:v3.6.0
     network_mode: service:tailscale
@@ -46,6 +50,9 @@ services:
       - MYSQL_PASSWORD=${GRIMMORY_DB_PASSWORD:?GRIMMORY_DB_PASSWORD is not set (see .env)}
     volumes:
       - ${CONFIG}/grimmory-mariadb:/config
+    networks:
+      default:
+        ipv4_address: 10.250.0.10
     healthcheck:
       test: [ "CMD", "mariadb-admin", "ping", "-h", "localhost" ]
       interval: 5s
@@ -54,3 +61,8 @@ services:
       # The first start creates the system tables, which takes longer than the retries above allow.
       start_period: 2m
     restart: always
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.250.0.0/24
