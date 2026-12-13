@@ -69,6 +69,15 @@
           type: radarr
           url: RADARR_ANIME_HREF
           key: RADARR_ANIME_KEY
+    - Bazarr:
+        icon: bazarr.svg
+        href: BAZARR_HREF
+        description: Subtitles Manager
+        siteMonitor: BAZARR_HREF
+        widget:
+          type: bazarr
+          url: BAZARR_HREF
+          key: BAZARR_KEY
     - Prowlarr:
         icon: prowlarr.svg
         href: PROWLARR_HREF
@@ -78,6 +87,15 @@
           type: prowlarr
           url: PROWLARR_HREF
           key: PROWLARR_KEY
+    - Jackett:
+        icon: jackett.svg
+        href: JACKETT_HREF
+        description: Indexer Manager
+        siteMonitor: JACKETT_HREF
+        widget:
+          type: jackett
+          url: JACKETT_HREF
+          password: JACKETT_KEY
     - Transmission:
         icon: transmission.svg
         href: TRANSMISSION_HREF
@@ -145,24 +163,6 @@
         href: FILEGATOR_HREF
         description: File Management
         siteMonitor: FILEGATOR_HREF
-    - Bazarr:
-        icon: bazarr.svg
-        href: BAZARR_HREF
-        description: Subtitles Manager
-        siteMonitor: BAZARR_HREF
-        widget:
-          type: bazarr
-          url: BAZARR_HREF
-          key: BAZARR_KEY
-    - Jackett:
-        icon: jackett.svg
-        href: JACKETT_HREF
-        description: Indexer Manager
-        siteMonitor: JACKETT_HREF
-        widget:
-          type: jackett
-          url: JACKETT_HREF
-          password: JACKETT_KEY
 
 - Life Style:
     - Mealie:
