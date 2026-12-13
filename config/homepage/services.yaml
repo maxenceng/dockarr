@@ -95,15 +95,6 @@
         description: Book Downloader
         siteMonitor: http://shelfmark:8084
 - Utils:
-    - Bazarr:
-        icon: bazarr.svg
-        href: BAZARR_HREF
-        description: Subtitles Manager
-        siteMonitor: BAZARR_HREF
-        widget:
-          type: bazarr
-          url: BAZARR_HREF
-          key: BAZARR_KEY
     - Jackett:
         icon: jackett.svg
         href: JACKETT_HREF
@@ -163,6 +154,15 @@
         href: FILEGATOR_HREF
         description: File Management
         siteMonitor: FILEGATOR_HREF
+    - Bazarr:
+        icon: bazarr.svg
+        href: BAZARR_HREF
+        description: Subtitles Manager
+        siteMonitor: BAZARR_HREF
+        widget:
+          type: bazarr
+          url: BAZARR_HREF
+          key: BAZARR_KEY
 
 - Life Style:
     - Mealie:

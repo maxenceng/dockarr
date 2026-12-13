@@ -35,7 +35,7 @@ layout:
     header: false
   Management:
     style: row
-    columns: 5
+    columns: 3
     initiallyCollapsed: true
   Downloads:
     style: row
@@ -43,7 +43,7 @@ layout:
     header: false
   Utils:
     style: row
-    columns: 4
+    columns: 3
     header: false
   Bookmarks:
     style: row
