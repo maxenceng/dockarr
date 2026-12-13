@@ -1,0 +1,54 @@
+# Source: https://github.com/grimmory-tools/grimmory/blob/main/deploy/compose/docker-compose.yml
+
+services:
+  tailscale:
+    extends:
+      file: ../../common/tailscale.yml
+      service: tailscale
+    container_name: tailscale-grimmory
+    hostname: grimmory
+    volumes:
+      - ./config:/config
+      - ${CONFIG}/ts/state/grimmory:/var/lib/tailscale
+  grimmory:
+    image: ghcr.io/grimmory-tools/grimmory:v3.6.0
+    network_mode: service:tailscale
+    container_name: grimmory
+    environment:
+      - USER_ID=${PUID:?PUID is not set (see .env)}
+      - GROUP_ID=${PGID:?PGID is not set (see .env)}
+      - TZ=${TZ:?TZ is not set (see .env)}
+      - DATABASE_URL=jdbc:mariadb://mariadb:3306/grimmory
+      - DATABASE_USERNAME=grimmory
+      - DATABASE_PASSWORD=${GRIMMORY_DB_PASSWORD:?GRIMMORY_DB_PASSWORD is not set (see .env)}
+      - SWAGGER_ENABLED=false
+    volumes:
+      - ${CONFIG}/grimmory:/app/data
+      - ${DATA}/books:/books
+      # Shelfmark downloads land here; Grimmory imports them into the library.
+      - ${DATA}/bookdrop:/bookdrop
+    depends_on:
+      tailscale:
+        condition: service_healthy
+      mariadb:
+        condition: service_healthy
+    restart: always
+  mariadb:
+    image: linuxserver/mariadb:11.8.10
+    container_name: grimmory-mariadb
+    environment:
+      - PUID=${PUID:?PUID is not set (see .env)}
+      - PGID=${PGID:?PGID is not set (see .env)}
+      - TZ=${TZ:?TZ is not set (see .env)}
+      - MYSQL_ROOT_PASSWORD=${GRIMMORY_DB_ROOT_PASSWORD:?GRIMMORY_DB_ROOT_PASSWORD is not set (see .env)}
+      - MYSQL_DATABASE=grimmory
+      - MYSQL_USER=grimmory
+      - MYSQL_PASSWORD=${GRIMMORY_DB_PASSWORD:?GRIMMORY_DB_PASSWORD is not set (see .env)}
+    volumes:
+      - ${CONFIG}/grimmory-mariadb:/config
+    healthcheck:
+      test: [ "CMD", "mariadb-admin", "ping", "-h", "localhost" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: always

@@ -12,6 +12,7 @@ on the tailnet (`https://<service>.<tailnet>.ts.net`) without exposing ports on 
 | Area | Services |
 |---|---|
 | Media | Jellyfin, Seerr (`jellyseerr`), Transmission, Sonarr, Radarr, Prowlarr, Bazarr, Jackett, FlareSolverr (`servarr`) |
+| Books | Grimmory (library and reader), Shelfmark (search and download) |
 | Network | Pi-hole (tailnet DNS) |
 | Home | Home Assistant, Mealie, Homepage |
 | Tools | Stirling-PDF, FileGator, Wiki.js, n8n, CloudBeaver, Portainer, Vaultwarden |
@@ -41,9 +42,10 @@ Taskfile.yml                         task runner entry point
    ```
    The main variables in `.env`:
    - `CONFIG`: app data root; each service stores its data in `$CONFIG/<service>`.
-   - `DATA`: media library root (`movies/`, `tv/`, `movies-anime/`, `tv-anime/`).
+   - `DATA`: media library root (`movies/`, `tv/`, `movies-anime/`, `tv-anime/`, `books/`, `bookdrop/`).
    - `DOWNLOADS`: Transmission download directory.
    - `TS_AUTHKEY` and `TS_DOMAIN`: Tailscale auth key and tailnet domain.
+   - `GRIMMORY_DB_PASSWORD` and `GRIMMORY_DB_ROOT_PASSWORD`: passwords for Grimmory's MariaDB, set before its first start.
    - `PROWLARR_STACK`: where Prowlarr runs. `servarr` (default) runs it inside the `servarr` stack with
      the other *arr apps. `prowlarr` runs the standalone `services/prowlarr` stack behind Tailscale instead.
    - `TZ`, `PUID` and `PGID`: timezone and the user/group the containers write files as. They are required;
@@ -95,6 +97,17 @@ BACKUP_DIR=~/backups/migrations task migrate-jellyfin  # run it
 
 Backups go to `$BACKUP_DIR`, which defaults to `$CONFIG/backups/migrations`.
 Point it at a different disk when `$CONFIG` is short on space.
+
+## Books
+
+Shelfmark saves finished downloads to `$DATA/bookdrop`, Grimmory's BookDrop folder.
+Grimmory imports them into its library at `$DATA/books`.
+After the first start:
+
+- In Grimmory, create the admin account and a library pointing at `/books`.
+  The Homepage widget logs in with `GRIMMORY_USERNAME` and `GRIMMORY_PASSWORD`, so a read-only user is enough.
+- In Shelfmark, add Prowlarr and Transmission as sources, using the host's address (they publish their ports on the host).
+  Shelfmark mounts `$DOWNLOADS` at `/downloads`, the same path Transmission uses, so no path mapping is needed.
 
 ## Notes
 

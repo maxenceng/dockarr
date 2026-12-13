@@ -1,0 +1,30 @@
+# Source: https://github.com/calibrain/shelfmark/blob/main/compose/docker-compose.yml
+
+services:
+  tailscale:
+    extends:
+      file: ../../common/tailscale.yml
+      service: tailscale
+    container_name: tailscale-shelfmark
+    hostname: shelfmark
+    volumes:
+      - ./config:/config
+      - ${CONFIG}/ts/state/shelfmark:/var/lib/tailscale
+  shelfmark:
+    image: ghcr.io/calibrain/shelfmark:v1.8.0
+    network_mode: service:tailscale
+    container_name: shelfmark
+    environment:
+      - PUID=${PUID:?PUID is not set (see .env)}
+      - PGID=${PGID:?PGID is not set (see .env)}
+      - TZ=${TZ:?TZ is not set (see .env)}
+    volumes:
+      - ${CONFIG}/shelfmark:/config
+      # Finished books go to Grimmory's BookDrop folder for import.
+      - ${DATA}/bookdrop:/books
+      # Same path as in the transmission stack, so Shelfmark can find the files Transmission reports.
+      - ${DOWNLOADS}:/downloads
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    restart: always
