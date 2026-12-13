@@ -31,11 +31,6 @@
           url: http://grimmory:6060
           username: GRIMMORY_USERNAME
           password: "GRIMMORY_PASSWORD"
-    - Wiki:
-        icon: wikijs.svg
-        href: WIKI_HREF
-        description: Wiki
-        siteMonitor: http://wiki:3000
 
 - Downloads:
     - Sonarr:

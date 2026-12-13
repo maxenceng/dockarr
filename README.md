@@ -15,7 +15,7 @@ on the tailnet (`https://<service>.<tailnet>.ts.net`) without exposing ports on 
 | Books | Grimmory (library and reader), Shelfmark (search and download) |
 | Network | Pi-hole (tailnet DNS) |
 | Home | Home Assistant, Mealie, Homepage |
-| Tools | Stirling-PDF, FileGator, Wiki.js, n8n, CloudBeaver, Portainer, Vaultwarden |
+| Tools | Stirling-PDF, FileGator, n8n, CloudBeaver, Portainer, Vaultwarden |
 | AI | Qdrant, text-embeddings-inference (`embeddings`) |
 
 These stacks have no Tailscale sidecar and publish their ports on the host: `servarr`,
