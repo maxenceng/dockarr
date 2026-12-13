@@ -51,4 +51,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      # The first start creates the system tables, which takes longer than the retries above allow.
+      start_period: 2m
     restart: always
