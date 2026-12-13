@@ -95,15 +95,6 @@
         description: Book Downloader
         siteMonitor: http://shelfmark:8084
 - Utils:
-    - Jackett:
-        icon: jackett.svg
-        href: JACKETT_HREF
-        description: Indexer Manager
-        siteMonitor: JACKETT_HREF
-        widget:
-          type: jackett
-          url: JACKETT_HREF
-          password: JACKETT_KEY
     - Stirling:
         icon: stirling-pdf.svg
         href: STIRLING_HREF
@@ -163,6 +154,15 @@
           type: bazarr
           url: BAZARR_HREF
           key: BAZARR_KEY
+    - Jackett:
+        icon: jackett.svg
+        href: JACKETT_HREF
+        description: Indexer Manager
+        siteMonitor: JACKETT_HREF
+        widget:
+          type: jackett
+          url: JACKETT_HREF
+          password: JACKETT_KEY
 
 - Life Style:
     - Mealie:
