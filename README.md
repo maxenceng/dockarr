@@ -74,6 +74,20 @@ task start            # bring up every stack
 task teardown         # stop and remove every dockarr stack
 ```
 
+### Closing the old Docker API on port 2375
+
+Hosts set up with an older `install/docker.sh` expose the Docker API with no authentication on port 2375.
+To close it without restarting the running containers:
+
+```sh
+task close-docker-api -- --check   # report what would change, change nothing
+task close-docker-api              # close it (asks for your sudo password)
+```
+
+The script turns on Docker's `live-restore` with a reload, so containers keep running while the daemon restarts.
+Only the containers that mount the Docker socket (Portainer, Homepage) are restarted at the end, for a few seconds.
+`live-restore` stays on afterwards. On a host that is already clean, the script does nothing.
+
 To upgrade a service, change the image tag in its compose file, then run `task <service>-up`.
 Image tags are always pinned to exact versions.
 A new directory under `services/` is picked up by `task start` and `task teardown` automatically.

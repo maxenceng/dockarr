@@ -54,6 +54,11 @@ tasks:
     dir: 'services/{{.SERVICE}}'
     cmd: docker compose down
 
+  close-docker-api:
+    desc: 'Close the old unauthenticated Docker API on port 2375 without restarting containers (add -- --check to only report)'
+    interactive: true
+    cmd: sudo bash install/close-docker-api.sh {{.CLI_ARGS}}
+
   'migrate-*':
     desc: 'Back up and upgrade a service across a breaking version (task migrate-jellyfin, add -- --check for preflight only)'
     interactive: true
