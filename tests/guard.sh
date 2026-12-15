@@ -93,5 +93,28 @@ expect "rollback restores the data" "$code $(cat "$CONFIG/.upgrades/fake") $(cat
 stack 3.23.0; deploy && code=0 || code=$?
 expect "old version starts after a rollback" "$code $(image)" "0 alpine:3.23.0 true"
 
+# Komodo deploys in parallel, so two database dumps can start together.
+dump() { (
+  . "$root/bin/lib.sh"
+  running() { [ "$1" = komodo-mongo ]; }
+  docker() { echo start; sleep 1; echo end; }
+  dump_databases "$tmp/dumps"
+) }
+dump 2> "$tmp/out" & first=$!
+dump 2>> "$tmp/out" && code=0 || code=$?
+wait "$first" || code=1
+expect "parallel database dumps don't collide" "$code $(tr '\n' ' ' < "$tmp/dumps/komodo.archive.gz")" "0 start end "
+
+# Pi-hole has its own procedure, every other stack must match the pattern of deploy-changes.
+pattern="$(sed -nE "s/.*pattern = '\\\\(.*)\\\\'.*/\\1/p" "$root/komodo/resources.toml")"
+names="$(sed -n '/^\[\[stack\]\]/{n;s/^name = "\(.*\)"/\1/p}' "$root/komodo/resources.toml")"
+expect "only pihole is left out of deploy-changes" "$(grep -vE "$pattern" <<< "$names")" "pihole"
+
+# Komodo reports a stack as unhealthy when a guard that has finished isn't in ignore_services.
+guards="$(grep -hoE '^  guard[a-z-]*:' "$root"/services/*/docker-compose.yml | tr -d ' :' | sort -u)"
+missing=""
+for guard in $guards; do grep -q "^ignore_services = .*\"$guard\"" "$root/komodo/resources.toml" || missing="$missing $guard"; done
+expect "Komodo ignores every guard" "$missing" ""
+
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }
 echo "all passed"

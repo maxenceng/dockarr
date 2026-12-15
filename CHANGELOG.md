@@ -6,6 +6,14 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 2.1.1 - 2026-12-16
+
+### Fixed
+
+- Two upgrades at the same time no longer fail on the database backup.
+- With Komodo, Pi-hole is now updated on its own, between two passes. Its restart could cut the server's DNS while other apps were downloading.
+- Komodo no longer shows the `servarr` stack as unhealthy because of the new Bazarr guard.
+
 ## 2.1.0 - 2026-12-16
 
 ### Security

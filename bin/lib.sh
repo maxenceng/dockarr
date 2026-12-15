@@ -35,10 +35,18 @@ running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = tru
 
 # dump_databases <directory>: consistent dumps of the database servers.
 # Their files can't be copied safely while they run. SQLite files are handled in bin/backup.
+# One at a time: Komodo deploys stacks in parallel, and they share the dumps.
 dump_databases() {
+  mkdir -p "$1"
+  chmod 700 "$1"
+  (
+    flock -w 600 8 || die "another database dump is still running"
+    write_dumps "$1"
+  ) 8> "$1/.lock"
+}
+
+write_dumps() {
   local dir="$1"
-  mkdir -p "$dir"
-  chmod 700 "$dir"
   if running grimmory-mariadb; then
     # shellcheck disable=SC2016  # expanded inside the container
     docker exec grimmory-mariadb sh -c \

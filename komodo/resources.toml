@@ -21,7 +21,23 @@ executions = [ { execution.type = "PullRepo", execution.params.repo = "dockarr" 
 
 [[procedure.config.stage]]
 name = "Deploy changed stacks"
-executions = [ { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = "*" } ]
+# Every stack except pihole: restarting it can cut this server's DNS while the others pull their images.
+executions = [ { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = '\^([^p]|p[^i])\' } ]
+
+# Runs between two passes of deploy-changes, and separately so that a blocked app doesn't hold Pi-hole back.
+[[procedure]]
+name = "deploy-pihole"
+description = "Redeploys Pi-hole if its files changed"
+[procedure.config]
+schedule_format = "Cron"
+schedule = "0 10,25,40,55 * * * *"
+schedule_enabled = true
+schedule_alert = false
+failure_alert = true
+
+[[procedure.config.stage]]
+name = "Deploy Pi-hole"
+executions = [ { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = "pihole" } ]
 
 [[stack]]
 name = "cloudbeaver"
@@ -213,7 +229,7 @@ file_paths = ["docker-compose.yml"]
 pre_deploy.command = "../../bin/pre-deploy servarr"
 compose_cmd_wrapper = "../../bin/with-env [[COMPOSE_COMMAND]]"
 compose_cmd_wrapper_include = ["config", "build", "pull", "up", "run"]
-ignore_services = ["guard-sonarr", "guard-sonarr-anime", "guard-radarr", "guard-radarr-anime", "guard-prowlarr"]
+ignore_services = ["guard-bazarr", "guard-sonarr", "guard-sonarr-anime", "guard-radarr", "guard-radarr-anime", "guard-prowlarr"]
 
 [[stack]]
 name = "shelfmark"
