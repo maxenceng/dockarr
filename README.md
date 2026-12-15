@@ -109,7 +109,7 @@ between a new version and your data:
 3. **Backup and migration.** The guard runs again once the old version is stopped. It saves the app's data to
    `$BACKUPS/upgrades` (the last 3 are kept) and runs `upgrades/apps/<app>.sh`. The new version only starts if that worked.
 
-Stacks without a guard (Pi-hole, Bazarr, Jackett, Shelfmark, Transmission and the stateless ones) only get the review,
+Stacks without a guard (Pi-hole, Jackett, Shelfmark, Transmission and the stateless ones) only get the review,
 and rely on the nightly backup.
 
 To go back after a bad upgrade:

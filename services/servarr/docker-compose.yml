@@ -98,7 +98,7 @@ services:
   # Only started when PROWLARR_STACK=servarr (the default); the Taskfile enables this profile.
   # With PROWLARR_STACK=prowlarr, services/prowlarr runs it behind Tailscale instead.
   prowlarr:
-    image: &prowlarr linuxserver/prowlarr:3.0.2
+    image: &prowlarr linuxserver/prowlarr:3.1.0
     profiles: [prowlarr]
     container_name: prowlarr
     networks:
@@ -122,7 +122,7 @@ services:
     volumes:
       - ${CONFIG}/prowlarr:/data
   jackett:
-    image: linuxserver/jackett:0.24.3081
+    image: linuxserver/jackett:0.25.126
     container_name: jackett
     networks:
       - dockarr
@@ -145,7 +145,7 @@ services:
     ports:
       - "8191:8191"
   bazarr:
-    image: linuxserver/bazarr:1.6.2
+    image: &bazarr linuxserver/bazarr:1.6.2
     container_name: bazarr
     networks:
       - dockarr
@@ -153,9 +153,21 @@ services:
       - ${CONFIG}/bazarr:/config
       - ${DATA}/movies:/movies
       - ${DATA}/tv:/tv
+    depends_on:
+      guard-bazarr:
+        condition: service_completed_successfully
     restart: always
     ports:
       - "6767:6767"
+  guard-bazarr:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: bazarr
+      IMAGE: *bazarr
+    volumes:
+      - ${CONFIG}/bazarr:/data
 networks:
   dockarr:
     external: true

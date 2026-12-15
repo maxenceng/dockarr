@@ -9,13 +9,12 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/n8n:/var/lib/tailscale
   n8n:
-    image: &n8n n8nio/n8n:3.3.0
+    image: &n8n n8nio/n8n:3.6.4
     network_mode: service:tailscale
     container_name: n8n
     environment:
       - TZ=${TZ:?TZ is not set (see .env)}
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
-      - N8N_RUNNERS_ENABLED=true
       - N8N_SECURE_COOKIE=false
       - WEBHOOK_URL=https://n8n.${TS_DOMAIN}
       - N8N_EDITOR_BASE_URL=https://n8n.${TS_DOMAIN}

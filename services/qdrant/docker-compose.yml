@@ -13,7 +13,7 @@ services:
   # directly over HTTPS, there's no sibling container calling it locally. Qdrant has no
   # auth by default, so QDRANT_API_KEY gates every request once it's tailnet-reachable.
   qdrant:
-    image: &qdrant qdrant/qdrant:v1.20.2
+    image: &qdrant qdrant/qdrant:v1.20.3
     network_mode: service:tailscale
     container_name: qdrant
     environment:

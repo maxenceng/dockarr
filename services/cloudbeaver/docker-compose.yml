@@ -1,6 +1,6 @@
 services:
   cloudbeaver:
-    image: &cloudbeaver dbeaver/cloudbeaver:26.2.5
+    image: &cloudbeaver dbeaver/cloudbeaver:26.3.0
     container_name: cloudbeaver
     volumes:
       - ${CONFIG}/cloudbeaver:/opt/cloudbeaver/workspace

@@ -11,7 +11,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/home-assistant:/var/lib/tailscale
   home-assistant:
-    image: &home-assistant linuxserver/homeassistant:2026.11.2
+    image: &home-assistant linuxserver/homeassistant:2026.12.2
     network_mode: service:tailscale
     container_name: home-assistant
     privileged: true

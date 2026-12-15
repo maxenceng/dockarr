@@ -18,8 +18,8 @@ ghcr.io/mealie-recipes/mealie                        major  3
 ghcr.io/moghtech/komodo-core                         minor  2.4
 ghcr.io/seerr-team/seerr                             major  3
 linuxserver/bazarr                                   major  1
-linuxserver/homeassistant                            minor  2026.11
-linuxserver/jackett                                  minor  0.24
+linuxserver/homeassistant                            minor  2026.12
+linuxserver/jackett                                  minor  0.25
 linuxserver/jellyfin                                 major  12
 linuxserver/mariadb                                  minor  11.8
 linuxserver/prowlarr                                 major  3

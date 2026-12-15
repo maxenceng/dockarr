@@ -9,7 +9,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Release notes reviewed (upgrades/reviewed.txt)
         if: always()
         run: upgrades/check-reviewed
@@ -27,7 +27,7 @@ jobs:
       contents: write
     concurrency: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Publish the newest version in CHANGELOG.md
         run: .github/release.sh
         env:

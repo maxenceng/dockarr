@@ -11,7 +11,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/homepage:/var/lib/tailscale
   homepage:
-    image: ghcr.io/gethomepage/homepage:v2.8.0
+    image: ghcr.io/gethomepage/homepage:v2.10.0
     network_mode: service:tailscale
     container_name: homepage
     environment:

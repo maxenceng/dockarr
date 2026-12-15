@@ -11,7 +11,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/mealie:/var/lib/tailscale
   mealie:
-    image: &mealie ghcr.io/mealie-recipes/mealie:v3.31.0
+    image: &mealie ghcr.io/mealie-recipes/mealie:v3.33.0
     network_mode: service:tailscale
     container_name: mealie
     environment:

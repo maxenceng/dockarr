@@ -6,6 +6,29 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 2.1.0 - 2026-12-16
+
+### Security
+
+These updates fix published vulnerabilities, so don't wait too long to install them:
+
+- Home Assistant 2026.11.2 → 2026.12.2
+- Mealie 3.31.0 → 3.33.0
+- Transmission 4.1.4 → 4.1.5
+- CloudBeaver 26.2.5 → 26.3.0
+
+### Changed
+
+- Home Assistant 2026.12 removes the Crownstone and Fitbit integrations, and Z-Wave needs zwave-js-server 3.12.0 or newer. The update warns you if you use one of them. All changes: https://www.home-assistant.io/blog/2026/12/02/release-202612/
+- Stirling-PDF 3.3.0 → 3.5.0: no longer converts PDF to `.doc` (use `.docx` or `.odt`), or from `.wpd`, `.wps`, `.lwp`, `.abw`, `.hwp` and `.xps`. The PostScript conversions are gone too.
+- CloudBeaver no longer includes the Databend driver.
+- Jackett 0.24.3081 → 0.25.126: some trackers were removed or need their settings checked.
+- n8n 3.3.0 → 3.6.4, Prowlarr 3.0.2 → 3.1.0, Qdrant 1.20.2 → 1.20.3, Homepage 2.8.0 → 2.10.0, text-embeddings-inference 1.9.4 → 1.10.1, Tailscale 1.104.7 → 1.106.4, and a rebuilt Jellyfin 12.4 image: nothing to change.
+
+### Added
+
+- Bazarr's data is now backed up before each upgrade, because Bazarr 1.6.3 changes its database in a way 1.6.2 can't read.
+
 ## 2.0.1 - 2026-12-15
 
 ### Fixed
