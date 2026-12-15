@@ -10,7 +10,7 @@ name="${1:?usage: bin/restore <directory> [snapshot]}"; snapshot="${2:-latest}"
 [[ "$name" =~ ^[A-Za-z0-9._-]+$ && "$name" != .. && "$name" != . ]] || die "invalid directory name"
 backups="$(backups_dir)"
 target="$backups/restored/$name-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$target"
+ensure_dir "$backups/restored" "$target"
 docker build -q -t dockarr-backup "$ROOT/backup" > /dev/null
 # The files come from /configs, then the consistent database copies replace the ones copied while in use.
 docker run --rm --network none -e RESTIC_PASSWORD -e RESTIC_REPOSITORY=/repo -e RESTIC_CACHE_DIR=/repo/.cache \

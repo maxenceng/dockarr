@@ -14,7 +14,7 @@ command -v jq > /dev/null || die "jq is missing. Install it with: sudo apt insta
 cd "$dir"
 state="$CONFIG/.upgrades"
 backups="$(backups_dir)/upgrades"
-mkdir -p "$state" "$backups"
+ensure_dir "$state" "$backups"
 
 # guard service, app name, new image, container of the app it protects
 guards="$(docker compose config --format json | jq -r '

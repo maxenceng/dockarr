@@ -18,7 +18,7 @@ need_env "$@"
 : "${RESTIC_PASSWORD:?RESTIC_PASSWORD is not set}"
 
 backups="$(backups_dir)"
-mkdir -p "$backups/restic" "$backups/staging"
+ensure_dir "$backups" "$backups/restic" "$backups/staging"
 exec 9> "$backups/.lock"; flock -n 9 || die "a backup or restore is already running"
 
 restic() {

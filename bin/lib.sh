@@ -21,6 +21,16 @@ stack_dir() {
 # backups_dir: the same default as common/guard.yml
 backups_dir() { echo "${BACKUPS:-${CONFIG:?CONFIG is not set}/backups}"; }
 
+# ensure_dir <directory>...: creates directories this user can write to. Goes through Docker when the parent
+# belongs to root, which happens when Docker created $CONFIG itself.
+ensure_dir() {
+  local dir
+  for dir in "$@"; do
+    mkdir -p "$dir" 2>/dev/null && [ -w "$dir" ] && continue
+    docker run --rm --network none -v "$dir:/dir" alpine:3.25.0 chown "$(id -u):$(id -g)" /dir
+  done
+}
+
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ]; }
 
 # dump_databases <directory>: consistent dumps of the database servers.
@@ -28,6 +38,7 @@ running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = tru
 dump_databases() {
   local dir="$1"
   mkdir -p "$dir"
+  chmod 700 "$dir"
   if running grimmory-mariadb; then
     # shellcheck disable=SC2016  # expanded inside the container
     docker exec grimmory-mariadb sh -c \

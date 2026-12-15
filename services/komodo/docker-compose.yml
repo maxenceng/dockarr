@@ -48,6 +48,7 @@ services:
       - KOMODO_DATABASE_ADDRESS=127.0.0.1:27017
       - KOMODO_DATABASE_USERNAME=komodo
       - KOMODO_DATABASE_PASSWORD=${KOMODO_DB_PASSWORD:?KOMODO_DB_PASSWORD is not set}
+      # At least 32 random bytes: openssl rand -hex 32
       - KOMODO_JWT_SECRET=${KOMODO_JWT_SECRET:?KOMODO_JWT_SECRET is not set}
       - KOMODO_LOCAL_AUTH=true
       # Only used to create the first user.
