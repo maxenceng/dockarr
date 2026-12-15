@@ -3,4 +3,7 @@
 set -euo pipefail
 env_dir="${DOCKARR_ENV:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/dockarr-env}"
 [ -d "$env_dir/.git" ] || exit 0
+# One at a time: Komodo deploys stacks in parallel and runs this for each of them.
+exec 9> "$env_dir/.git/dockarr-pull.lock"
+flock -w 120 9
 git -C "$env_dir" pull --quiet --ff-only
