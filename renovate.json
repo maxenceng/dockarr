@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":disableDependencyDashboard"],
+  "extends": ["config:recommended"],
   "timezone": "Europe/Paris",
   "schedule": ["* 0-8 * * 6"],
   "minimumReleaseAge": "5 days",
@@ -16,7 +16,7 @@
     },
     {
       "description": "Breaks between minors, so each one gets its own pull request and review",
-      "matchPackageNames": ["linuxserver/homeassistant", "linuxserver/mariadb", "mongo", "qdrant/qdrant", "vaultwarden/server", "pihole/pihole", "qmcgaw/gluetun"],
+      "matchPackageNames": ["linuxserver/homeassistant", "linuxserver/jackett", "restic/restic", "linuxserver/mariadb", "mongo", "qdrant/qdrant", "vaultwarden/server", "pihole/pihole", "qmcgaw/gluetun"],
       "matchUpdateTypes": ["minor"],
       "groupName": null
     },

@@ -6,6 +6,12 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 2.0.1 - 2026-12-15
+
+### Fixed
+
+- Renovate: Jackett and restic updates that need a review no longer hold back the other small updates.
+
 ## 2.0.0 - 2026-12-15
 
 ### Before updating
