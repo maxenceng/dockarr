@@ -11,7 +11,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/jellyfin:/var/lib/tailscale
   jellyfin:
-    image: linuxserver/jellyfin:12.4ubu2604-ls60
+    image: &jellyfin linuxserver/jellyfin:12.4ubu2604-ls60
     network_mode: service:tailscale
     container_name: jellyfin
     environment:
@@ -27,6 +27,8 @@ services:
       - ${DATA}/tv:/tv
       - ${DATA}/tv-anime:/tv-anime
     depends_on:
+      guard:
+        condition: service_completed_successfully
       tailscale:
         condition: service_healthy
     healthcheck:
@@ -36,3 +38,12 @@ services:
       retries: 3
       start_period: 30s
     restart: always
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: jellyfin
+      IMAGE: *jellyfin
+    volumes:
+      - ${CONFIG}/jellyfin:/data

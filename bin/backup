@@ -1,0 +1,58 @@
+#!/bin/bash
+# Backs up $CONFIG to an encrypted restic repository in $BACKUPS/restic.
+#   bin/backup             back up now
+#   bin/backup --install   run it every night at 04:00 (user crontab)
+#   bin/backup --list      list the snapshots
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+if [ "${1:-}" = --install ]; then
+  log="$HOME/.local/state/dockarr-backup.log"
+  mkdir -p "$(dirname "$log")"
+  { crontab -l 2>/dev/null | grep -v '# dockarr-backup$' || true
+    echo "0 4 * * * '$ROOT/bin/backup' > '$log' 2>&1 # dockarr-backup"; } | crontab -
+  info "installed: every night at 04:00, last run logged in $log"
+  exit 0
+fi
+need_env "$@"
+: "${RESTIC_PASSWORD:?RESTIC_PASSWORD is not set}"
+
+backups="$(backups_dir)"
+mkdir -p "$backups/restic" "$backups/staging"
+exec 9> "$backups/.lock"; flock -n 9 || die "a backup or restore is already running"
+
+restic() {
+  docker run --rm --network none --hostname dockarr -e RESTIC_PASSWORD -e RESTIC_REPOSITORY=/repo -e RESTIC_CACHE_DIR=/repo/.cache \
+    -v "$CONFIG:/configs" -v "$backups/staging:/staging" -v "$backups/restic:/repo" dockarr-backup "$@"
+}
+
+notify_failure() {
+  local code=$?
+  echo "BACKUP FAILED (line $1)" >&2
+  if [ -n "${HOME_ASSISTANT_HREF:-}" ] && [ -n "${HOME_ASSISTANT_KEY:-}" ]; then
+    # The token goes through stdin so it doesn't show in the process list.
+    curl -fsS -m 20 -o /dev/null -H @- -H 'Content-Type: application/json' \
+      -d '{"notification_id":"dockarr_backup","title":"Backup failed","message":"The nightly backup of the server failed. See ~/.local/state/dockarr-backup.log"}' \
+      "$HOME_ASSISTANT_HREF/api/services/persistent_notification/create" <<< "Authorization: Bearer $HOME_ASSISTANT_KEY" || true
+  fi
+  exit "$code"
+}
+trap 'notify_failure $LINENO' ERR
+
+docker build -q -t dockarr-backup "$ROOT/backup" > /dev/null
+if [ "${1:-}" = --list ]; then restic restic snapshots; exit 0; fi
+
+info "$(date '+%F %T') copying databases"
+dump_databases "$backups/staging/dumps"
+restic sh /snapshot.sh
+
+info "backing up $CONFIG"
+[ -f "$backups/restic/config" ] || restic restic init
+restic restic backup --quiet /configs /staging --tag nightly \
+  --exclude-caches --exclude '/configs/*/cache' --exclude '/configs/*/.cache' --exclude '/configs/jellyfin/log' \
+  --exclude '/configs/*.before-rollback' --exclude /configs/backups \
+  --exclude /configs/grimmory-mariadb/databases --exclude /configs/komodo/mongo
+restic restic forget --quiet --tag nightly --group-by host --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+restic restic check --quiet
+restic restic snapshots --latest 1
+info "$(date '+%F %T') done"

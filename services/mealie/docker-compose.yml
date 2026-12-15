@@ -11,7 +11,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/mealie:/var/lib/tailscale
   mealie:
-    image: ghcr.io/mealie-recipes/mealie:v3.31.0
+    image: &mealie ghcr.io/mealie-recipes/mealie:v3.31.0
     network_mode: service:tailscale
     container_name: mealie
     environment:
@@ -22,6 +22,17 @@ services:
     volumes:
       - ${CONFIG}/mealie:/app/data
     depends_on:
+      guard:
+        condition: service_completed_successfully
       tailscale:
         condition: service_healthy
     restart: always
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: mealie
+      IMAGE: *mealie
+    volumes:
+      - ${CONFIG}/mealie:/data

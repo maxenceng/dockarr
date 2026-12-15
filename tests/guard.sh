@@ -1,0 +1,97 @@
+#!/bin/bash
+# Checks that every stack is valid, then runs real upgrades through the guard with a tiny fake app.
+# Needs Docker. Uses its own project name and a temporary directory, and removes both.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tmp="$(mktemp -d)"
+export CONFIG="$tmp/configs" DATA="$tmp/data" DOWNLOADS="$tmp/downloads" BACKUPS="$tmp/backups" TZ=UTC PUID=1000 PGID=1000
+export TS_AUTHKEY=x TS_DOMAIN=example.ts.net QDRANT_API_KEY=x GRIMMORY_DB_PASSWORD=x GRIMMORY_DB_ROOT_PASSWORD=x
+export GLUETUN_PROVIDER=x GLUETUN_TYPE=x GLUETUN_USER=x GLUETUN_PASSWORD=x GLUETUN_COUNTRIES=x
+export KOMODO_DB_PASSWORD=x KOMODO_JWT_SECRET=x KOMODO_ADMIN_PASSWORD=x COMPOSE_PROFILES=prowlarr DOCKARR_ENV_LOADED=1
+failures=0
+pass() { echo "ok    $*"; }
+fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
+cleanup() {
+  docker compose -f "$tmp/repo/services/fake/docker-compose.yml" down -v --timeout 1 > /dev/null 2>&1 || true
+  docker run --rm -v "$tmp:/tmp/t" alpine:3.25.0 sh -c 'rm -rf /tmp/t/*' > /dev/null 2>&1 || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+for file in "$root"/services/*/docker-compose.yml; do
+  name="$(basename "$(dirname "$file")")"
+  if docker compose -f "$file" config --quiet 2> "$tmp/err"; then pass "$name is valid"; else fail "$name: $(cat "$tmp/err")"; fi
+  [ "$name" = komodo ] || [ "$name" = prowlarr ] || grep -q "^name = \"$name\"\$" "$root/komodo/resources.toml" \
+    || fail "$name is missing from komodo/resources.toml"
+done
+
+# A copy of the repo with one fake stack, whose "app" images are Alpine releases.
+mkdir -p "$tmp/repo/services/fake" "$CONFIG/fake"
+cp -R "$root/bin" "$root/common" "$root/upgrades" "$tmp/repo/"
+sed -i '/^alpine /d' "$tmp/repo/upgrades/reviewed.txt"
+echo "alpine minor 3.25" >> "$tmp/repo/upgrades/reviewed.txt"
+cat > "$tmp/repo/upgrades/apps/fake.sh" <<'HOOK'
+EXCLUDES="./cache"
+check() { [ ! -f /data/refuse ] || die "refused by the app hook"; }
+migrate() {
+  before="$(wc -l < /data/log)"; sleep 2
+  [ "$before" = "$(wc -l < /data/log)" ] || die "the app is still running"
+  echo "$OLD>$NEW" >> /data/migrations
+}
+HOOK
+stack() { # stack <alpine version>
+  cat > "$tmp/repo/services/fake/docker-compose.yml" <<YML
+name: dockarr-guard-test
+services:
+  fake:
+    image: &fake alpine:$1
+    container_name: dockarr-guard-test
+    init: true
+    command: sh -c 'while :; do echo x >> /data/log; sleep 0.2; done'
+    volumes: [ "\${CONFIG}/fake:/data" ]
+    depends_on: { guard: { condition: service_completed_successfully } }
+  guard:
+    extends: { file: ../../common/guard.yml, service: guard }
+    environment: { APP: fake, IMAGE: *fake }
+    volumes: [ "\${CONFIG}/fake:/data" ]
+YML
+}
+deploy() { "$tmp/repo/bin/deploy" fake > "$tmp/out" 2>&1; }
+image() { docker inspect -f '{{.Config.Image}} {{.State.Running}}' dockarr-guard-test; }
+backups() { find "$BACKUPS/upgrades" -name 'fake-*.tar.gz' | wc -l; }
+expect() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1: expected '$3', got '$2'"; sed 's/^/      /' "$tmp/out"; fi; }
+
+stack 3.22.0; deploy && code=0 || code=$?
+expect "new install starts" "$code $(image) $(backups)" "0 alpine:3.22.0 true 0"
+
+mkdir -p "$CONFIG/fake/cache" 2>/dev/null || docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.0 mkdir -p /d/cache
+stack 3.23.0; deploy && code=0 || code=$?
+expect "upgrade backs up, migrates while stopped, starts" "$code $(image) $(backups) $(cat "$CONFIG/fake/migrations")" "0 alpine:3.23.0 true 1 3.22.0>3.23.0"
+if grep -q cache <<< "$(tar tzf "$(find "$BACKUPS/upgrades" -name 'fake-3.22.0-*')")"; then fail "cache is in the backup"; else pass "backup leaves the cache out"; fi
+
+id="$(docker inspect -f '{{.Id}}' dockarr-guard-test)"
+deploy && code=0 || code=$?
+expect "same version does nothing" "$code $(docker inspect -f '{{.Id}}' dockarr-guard-test) $(backups)" "0 $id 1"
+
+stack 3.26.0; deploy && code=0 || code=$?
+expect "unreviewed version refused, old one keeps running" "$code $(image)" "1 alpine:3.23.0 true"
+
+stack 3.22.0; deploy && code=0 || code=$?
+expect "downgrade refused, current one keeps running" "$code $(image)" "1 alpine:3.23.0 true"
+
+docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.0 touch /d/refuse
+stack 3.24.0; deploy && code=0 || code=$?
+expect "app hook can refuse, old one keeps running" "$code $(image)" "1 alpine:3.23.0 true"
+docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.0 rm /d/refuse
+
+rm -f "$CONFIG/.upgrades/fake" 2>/dev/null || docker run --rm -v "$CONFIG/.upgrades:/s" alpine:3.25.0 rm /s/fake
+deploy && code=0 || code=$?
+expect "existing app without a recorded version is detected" "$code $(image) $(backups)" "0 alpine:3.24.0 true 2"
+
+echo y | "$tmp/repo/bin/rollback" fake > "$tmp/out" 2>&1 && code=0 || code=$?
+expect "rollback restores the data" "$code $(cat "$CONFIG/.upgrades/fake") $(cat "$CONFIG/fake/migrations")" "0 3.23.0 3.22.0>3.23.0"
+stack 3.23.0; deploy && code=0 || code=$?
+expect "old version starts after a rollback" "$code $(image)" "0 alpine:3.23.0 true"
+
+[ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }
+echo "all passed"

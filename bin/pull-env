@@ -1,0 +1,6 @@
+#!/bin/bash
+# Updates the private env repo, if this host has one. Komodo runs it after pulling this repo.
+set -euo pipefail
+env_dir="${DOCKARR_ENV:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/dockarr-env}"
+[ -d "$env_dir/.git" ] || exit 0
+git -C "$env_dir" pull --quiet --ff-only

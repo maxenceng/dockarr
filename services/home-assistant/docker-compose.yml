@@ -11,7 +11,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/home-assistant:/var/lib/tailscale
   home-assistant:
-    image: linuxserver/homeassistant:2026.11.2
+    image: &home-assistant linuxserver/homeassistant:2026.11.2
     network_mode: service:tailscale
     container_name: home-assistant
     privileged: true
@@ -22,6 +22,8 @@ services:
     volumes:
       - ${CONFIG}/home-assistant:/config
     depends_on:
+      guard:
+        condition: service_completed_successfully
       tailscale:
         condition: service_healthy
     healthcheck:
@@ -31,3 +33,12 @@ services:
       retries: 3
       start_period: 30s
     restart: always
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: home-assistant
+      IMAGE: *home-assistant
+    volumes:
+      - ${CONFIG}/home-assistant:/data

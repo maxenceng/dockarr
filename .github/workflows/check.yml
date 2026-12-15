@@ -1,0 +1,34 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release notes reviewed (upgrades/reviewed.txt)
+        if: always()
+        run: upgrades/check-reviewed
+      - name: Shell scripts
+        if: always()
+        run: shellcheck -x bin/lib.sh bin/* upgrades/check-reviewed upgrades/*.sh upgrades/apps/*.sh backup/*.sh install/*.sh config/*.sh tests/*.sh .github/*.sh
+      - name: Stacks and guard containers
+        if: always()
+        run: bash tests/guard.sh
+  release:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the newest version in CHANGELOG.md
+        run: .github/release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

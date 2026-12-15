@@ -1,0 +1,51 @@
+#!/bin/bash
+# Runs a command with this host's configuration in its environment:
+#   bin/with-env docker compose config
+#
+# The values come from the private env directory if there is one ($DOCKARR_ENV, default ../dockarr-env):
+#   config.env    plain settings
+#   secrets.env   secrets, encrypted with SOPS and decrypted in memory only
+# Without it, they come from .env and .homepage.env in this repo.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+env_dir="${DOCKARR_ENV:-$root/../dockarr-env}"
+# sops is installed here by install/tools.sh; services and cron have a shorter PATH.
+export PATH="$HOME/.local/bin:$PATH"
+
+[ $# -gt 0 ] || { echo "usage: bin/with-env <command> [args...]" >&2; exit 2; }
+
+# Exports the KEY=VALUE lines on stdin. Values are taken literally: nothing in them is executed or expanded.
+load() {
+  local line name value
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    [[ "$line" =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
+    name="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
+    if [[ "$value" =~ ^\"(.*)\"[[:space:]]*$ ]] || [[ "$value" =~ ^\'(.*)\'[[:space:]]*$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    else
+      [[ "$value" =~ ^(.*[^[:space:]])?[[:space:]]+#.*$ ]] && value="${BASH_REMATCH[1]}"
+      value="${value%"${value##*[![:space:]]}"}"
+    fi
+    export "$name=$value"
+  done
+}
+
+if [ -f "$env_dir/secrets.env" ]; then
+  # Separate assignment, so a failed decryption stops here instead of starting apps with empty secrets.
+  secrets="$(sops decrypt --input-type dotenv --output-type dotenv "$env_dir/secrets.env")"
+  load < "$env_dir/config.env"
+  load <<< "$secrets"
+  unset secrets
+else
+  for file in "$root/.env" "$root/.homepage.env"; do
+    if [ -f "$file" ]; then load < "$file"; fi
+  done
+fi
+
+# Prowlarr runs inside the servarr stack unless PROWLARR_STACK=prowlarr.
+if [ "${PROWLARR_STACK:-servarr}" = servarr ]; then export COMPOSE_PROFILES=prowlarr; fi
+
+export DOCKARR_ENV_LOADED=1
+exec "$@"

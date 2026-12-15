@@ -143,16 +143,19 @@
         href: CLOUD_BEAVER_HREF
         description: Database Manager
         siteMonitor: CLOUD_BEAVER_HREF
-    - Portainer:
-        icon: kubernetes.svg
-        href: PORTAINER_HREF
-        description: Docker Dashboard
-        siteMonitor: http://portainer:9000
+    # only with KOMODO_HREF
+    - Komodo:
+        icon: komodo.svg
+        href: KOMODO_HREF
+        description: Deployments
+        siteMonitor: http://komodo:9120
         widget:
-          type: portainer
-          url: http://portainer:9000
-          env: 3
-          key: PORTAINER_KEY
+          type: komodo
+          url: http://komodo:9120
+          key: KOMODO_KEY
+          secret: KOMODO_SECRET
+          showStacks: true
+    # end
     - Qdrant:
         icon: qdrant.svg
         href: QDRANT_HREF

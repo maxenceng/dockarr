@@ -1,0 +1,9 @@
+#!/bin/bash
+# Creates or updates one stack: bin/deploy <stack>
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need_env "$@"
+cd "$(stack_dir "${1:?usage: bin/deploy <stack>}")"
+"$ROOT/bin/pre-deploy" "$1"
+docker compose pull --quiet
+docker compose up -d

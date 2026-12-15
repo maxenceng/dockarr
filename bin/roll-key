@@ -1,0 +1,39 @@
+#!/bin/bash
+# Replaces the age key of one machine in the private env repo. Run it on your own computer.
+#   bin/roll-key <name>      <name> is the comment after the key in .sops.yaml (e.g. server)
+# Both keys work until you confirm that the machine can decrypt with the new one.
+set -euo pipefail
+export PATH="$HOME/.local/bin:$PATH"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${DOCKARR_ENV:-$root/../dockarr-env}"
+name="${1:?usage: bin/roll-key <name>}"
+[ -z "$(git status --porcelain)" ] || { echo "commit or discard the changes in $PWD first" >&2; exit 1; }
+
+old="$(sed -nE "s/^ *- (age1[a-z0-9]+) +# $name\$/\1/p" .sops.yaml)"
+[ -n "$old" ] || { echo "no key named $name in .sops.yaml" >&2; exit 1; }
+file="$(mktemp -d)/$name-keys.txt"
+age-keygen -o "$file" 2> /dev/null
+new="$(age-keygen -y "$file")"
+
+sed -i -E "s/^( *- )$old +# $name\$/&\n\1$new # $name-new/" .sops.yaml
+sops updatekeys --yes secrets.env
+cat <<MSG
+
+The new private key is in $file
+1. Commit and push this repo, and pull it on the machine.
+2. Put the new key in ~/.config/sops/age/keys.txt there, replacing the old one (chmod 600).
+3. Check that it works there: bin/with-env true
+MSG
+read -r -p "Did step 3 succeed? Type yes to remove the old key: " answer
+[ "$answer" = yes ] || { echo "Both keys stay valid. Undo with: git -C $PWD checkout .sops.yaml secrets.env"; exit 1; }
+
+sed -i -E "/^ *- $old +# $name\$/d; s/ # $name-new\$/ # $name/" .sops.yaml
+# Also use the new key here, in case this machine's own key is the one being replaced.
+SOPS_AGE_KEY="$(grep '^AGE-SECRET-KEY-' "$file")"; export SOPS_AGE_KEY
+sops updatekeys --yes secrets.env
+sops rotate --in-place secrets.env
+cat <<MSG
+
+Done. Commit and push again, save the new key in your password manager, then delete $file.
+If the old key leaked, also change every secret in secrets.env: old versions in git can still be read with it.
+MSG

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":disableDependencyDashboard"],
+  "timezone": "Europe/Paris",
+  "schedule": ["* 0-8 * * 6"],
+  "minimumReleaseAge": "5 days",
+  "enabledManagers": ["docker-compose", "dockerfile", "github-actions"],
+  "docker-compose": {
+    "managerFilePatterns": ["/^common/.+\\.ya?ml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Reviewed release lines (upgrades/reviewed.txt): small updates together",
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "small updates"
+    },
+    {
+      "description": "Breaks between minors, so each one gets its own pull request and review",
+      "matchPackageNames": ["linuxserver/homeassistant", "linuxserver/mariadb", "mongo", "qdrant/qdrant", "vaultwarden/server", "pihole/pihole", "qmcgaw/gluetun"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": null
+    },
+    {
+      "description": "Major updates need a review before they can be deployed",
+      "matchUpdateTypes": ["major"],
+      "labels": ["needs-review"]
+    },
+    {
+      "matchPackageNames": ["linuxserver/jellyfin"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(\\.(?<patch>\\d+))?ubu\\d+-ls(?<build>\\d+)$"
+    },
+    {
+      "matchPackageNames": ["ghcr.io/huggingface/text-embeddings-inference"],
+      "versioning": "regex:^cpu-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "The agent's version and checksum in install/komodo-agent.sh must change with it",
+      "matchPackageNames": ["ghcr.io/moghtech/komodo-core"],
+      "groupName": "komodo",
+      "labels": ["needs-review"]
+    }
+  ]
+}

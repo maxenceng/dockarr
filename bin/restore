@@ -1,0 +1,28 @@
+#!/bin/bash
+# Extracts one directory of $CONFIG from a backup, next to the live one. It never touches the live data.
+#   bin/restore <directory> [snapshot]     e.g. bin/restore vaultwarden
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need_env "$@"
+: "${RESTIC_PASSWORD:?RESTIC_PASSWORD is not set}"
+
+name="${1:?usage: bin/restore <directory> [snapshot]}"; snapshot="${2:-latest}"
+[[ "$name" =~ ^[A-Za-z0-9._-]+$ && "$name" != .. && "$name" != . ]] || die "invalid directory name"
+backups="$(backups_dir)"
+target="$backups/restored/$name-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$target"
+docker build -q -t dockarr-backup "$ROOT/backup" > /dev/null
+# The files come from /configs, then the consistent database copies replace the ones copied while in use.
+docker run --rm --network none -e RESTIC_PASSWORD -e RESTIC_REPOSITORY=/repo -e RESTIC_CACHE_DIR=/repo/.cache \
+  -v "$backups/restic:/repo" -v "$target:/target" dockarr-backup sh -euc '
+    restic restore --quiet "$2:/configs/$1" --target /target
+    if restic ls "$2" "/staging/sqlite/$1" 2>/dev/null | grep -q "^/staging"; then
+      find /target \( -name "*-wal" -o -name "*-shm" \) -type f -delete
+      restic restore --quiet "$2:/staging/sqlite/$1" --target /target --overwrite always
+    fi
+    mkdir /target/.dumps
+    restic restore --quiet "$2:/staging/dumps" --target /target/.dumps 2>/dev/null || true
+    rmdir /target/.dumps 2>/dev/null || true' _ "$name" "$snapshot"
+info "restored to $target"
+echo "To use it: stop the app, move $CONFIG/$name away, move this directory there, and start the app."
+echo "Grimmory and Komodo databases are dumps, in .dumps/ (see README)."

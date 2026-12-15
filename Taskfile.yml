@@ -1,21 +1,19 @@
 version: '3'
 
+# Only for the settings used in this file. The stacks get their environment from bin/with-env.
 dotenv:
+  - ../dockarr-env/config.env
   - .env
-  - .homepage.env
 
 vars:
   # Which stack runs Prowlarr, set with PROWLARR_STACK in .env:
   #   servarr  (default) inside services/servarr, published on the host with the other *arr apps
   #   prowlarr           the standalone services/prowlarr stack, behind a Tailscale sidecar
   PROWLARR_IN: '{{.PROWLARR_STACK | default "servarr"}}'
-  # Every stack under services/, except pihole (`start` brings it up first) and the Prowlarr stack when unused.
+  # Every stack under services/, except pihole (`start` brings it up first), komodo (optional, see README)
+  # and the Prowlarr stack when unused.
   STACKS:
-    sh: ls -1 services | grep -vx pihole{{if ne .PROWLARR_IN "prowlarr"}} | grep -vx prowlarr{{end}}
-
-env:
-  # Turns on the prowlarr service inside services/servarr.
-  COMPOSE_PROFILES: '{{if eq .PROWLARR_IN "servarr"}}prowlarr{{end}}'
+    sh: ls -1 services | grep -vx -e pihole -e komodo{{if ne .PROWLARR_IN "prowlarr"}} | grep -vx prowlarr{{end}}
 
 tasks:
   default:
@@ -36,35 +34,69 @@ tasks:
     desc: Generate homepage and home-assistant config
     dir: config
     cmds:
-      - bash homepage-setup.sh
-      - bash home-assistant-setup.sh
+      - ../bin/with-env bash homepage-setup.sh
+      - ../bin/with-env bash home-assistant-setup.sh
 
   '*-up':
     vars:
       SERVICE: '{{index .MATCH 0}}'
-    dir: 'services/{{.SERVICE}}'
     preconditions:
       - sh: '[ "{{.SERVICE}}" != prowlarr ] || [ "{{.PROWLARR_IN}}" = prowlarr ]'
         msg: 'Prowlarr runs inside servarr on this host. Set PROWLARR_STACK=prowlarr in .env to use the standalone stack.'
-    cmd: docker compose up -d
+    cmd: bin/deploy {{.SERVICE}}
 
   '*-down':
     vars:
       SERVICE: '{{index .MATCH 0}}'
     dir: 'services/{{.SERVICE}}'
-    cmd: docker compose down
+    cmd: ../../bin/with-env docker compose down
 
   close-docker-api:
     desc: 'Close the old unauthenticated Docker API on port 2375 without restarting containers (add -- --check to only report)'
     interactive: true
     cmd: sudo bash install/close-docker-api.sh {{.CLI_ARGS}}
 
-  'migrate-*':
-    desc: 'Back up and upgrade a service across a breaking version (task migrate-jellyfin, add -- --check for preflight only)'
+  backup:
+    desc: 'Back up the app data now (add -- --install to run it every night, -- --list to list the backups)'
+    cmd: bin/backup {{.CLI_ARGS}}
+
+  restore:
+    desc: 'Extract an app directory from a backup, next to the live data (task restore -- vaultwarden)'
+    cmd: bin/restore {{.CLI_ARGS}}
+
+  rollback:
+    desc: 'Put back the data an app had before its last upgrade (task rollback -- jellyfin)'
     interactive: true
-    vars:
-      SERVICE: '{{index .MATCH 0}}'
-    cmd: bash migrate/{{.SERVICE}}.sh {{.CLI_ARGS}}
+    cmd: bin/rollback {{.CLI_ARGS}}
+
+  secrets:
+    desc: Edit the encrypted secrets in the private env repo
+    interactive: true
+    dir: ../dockarr-env
+    cmd: sops secrets.env
+
+  roll-key:
+    desc: 'Replace the age key of one machine (task roll-key -- server)'
+    interactive: true
+    cmd: bin/roll-key {{.CLI_ARGS}}
+
+  tools:
+    desc: Install sops and age for the current user
+    cmd: bash install/tools.sh
+
+  komodo-agent:
+    desc: Install or update Komodo's agent on this host
+    cmd: bash install/komodo-agent.sh
+
+  komodo-setup:
+    desc: Create or update the repo, the sync and the stacks in Komodo
+    cmd: bin/with-env install/komodo-setup.py setup
+
+  test:
+    desc: Check the stacks, the reviewed versions and the guard containers (needs Docker)
+    cmds:
+      - upgrades/check-reviewed
+      - bash tests/guard.sh
 
   start:
     desc: Start Pi-hole, then every other stack

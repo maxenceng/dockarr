@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Configures Komodo through its API. Run it through bin/with-env.
+
+  komodo-setup.py onboarding-key   print a key that lets the agent on this host register (valid 1 hour)
+  komodo-setup.py setup            create or update the repo and the sync, then create the stacks from komodo/
+  komodo-setup.py homepage-key     print read-only API credentials for the Homepage widget
+"""
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+URL = "http://127.0.0.1:9120"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def post(path, body, token=None):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(URL + path, json.dumps(body).encode(), headers)
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        sys.exit(f"Komodo refused {path}: {error.code} {error.read().decode()[:500]}")
+    except OSError as error:
+        sys.exit(f"Komodo is not reachable at {URL} ({error}). Start it with: task komodo-up")
+
+
+def login():
+    response = post("/auth/login/LoginLocalUser",
+                    {"username": "admin", "password": os.environ["KOMODO_ADMIN_PASSWORD"]})
+    token = response.get("jwt") or response.get("data", {}).get("jwt")
+    return token or sys.exit("Komodo asks for a second factor: finish this setup in its web interface.")
+
+
+def wait(token, update):
+    update_id = update["_id"]["$oid"]
+    for _ in range(120):
+        update = post("/read/GetUpdate", {"id": update_id}, token)
+        if update["status"] == "Complete":
+            break
+        time.sleep(1)
+    if not update["success"]:
+        logs = "\n".join(f"[{log['stage']}] {log['stderr'] or log['stdout']}" for log in update["logs"])
+        sys.exit(f"{update['operation']} failed:\n{logs}")
+
+
+def create_or_update(token, kind, name, config):
+    existing = [item for item in post(f"/read/List{kind}s", {}, token) if item["name"] == name]
+    if existing:
+        post(f"/write/Update{kind}", {"id": existing[0]["id"], "config": config}, token)
+    else:
+        post(f"/write/Create{kind}", {"name": name, "config": config}, token)
+    print(f"{kind} {name}: {'updated' if existing else 'created'}")
+
+
+def setup(token):
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
+    repo = re.search(r"github\.com[:/](.+?)(?:\.git)?$", git("remote", "get-url", "origin")).group(1)
+    branch = git("branch", "--show-current")
+
+    servers = [item for item in post("/read/ListServers", {}, token) if item["name"] == "local"]
+    if not servers:
+        sys.exit("The agent has not registered yet. Run: task komodo-agent")
+    create_or_update(token, "Repo", "dockarr", {
+        "server_id": servers[0]["id"], "repo": repo, "branch": branch, "path": str(ROOT),
+        "on_pull": {"path": "", "command": "bin/pull-env"}})
+    create_or_update(token, "ResourceSync", "dockarr", {
+        "repo": repo, "branch": branch, "resource_path": ["komodo"]})
+    wait(token, post("/execute/RunSync", {"sync": "dockarr"}, token))
+    stacks = post("/read/ListStacks", {}, token)
+    print(f"{len(stacks)} stacks: {', '.join(sorted(stack['name'] for stack in stacks))}")
+
+
+def homepage_key(token):
+    users = [user for user in post("/read/ListUsers", {}, token) if user["username"] == "homepage"]
+    user = users[0] if users else post(
+        "/write/CreateServiceUser", {"username": "homepage", "description": "Homepage widget, read only"}, token)
+    user_id = user["_id"]["$oid"]
+    for resource in ("Server", "Stack"):
+        post("/write/UpdatePermissionOnResourceType", {
+            "user_target": {"type": "User", "id": user_id}, "resource_type": resource, "permission": "Read"}, token)
+    key = post("/write/CreateApiKeyForServiceUser", {"user_id": user_id, "name": "homepage"}, token)
+    print(f"KOMODO_KEY={key['key']}\nKOMODO_SECRET={key['secret']}")
+
+
+def main():
+    command = sys.argv[1] if len(sys.argv) == 2 else ""
+    if command not in ("onboarding-key", "setup", "homepage-key"):
+        sys.exit(__doc__)
+    token = login()
+    if command == "onboarding-key":
+        key = post("/write/CreateOnboardingKey",
+                   {"name": "local", "expires": int(time.time() + 3600) * 1000}, token)
+        print(key["private_key"])
+    elif command == "setup":
+        setup(token)
+    else:
+        homepage_key(token)
+
+
+main()

@@ -9,7 +9,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/n8n:/var/lib/tailscale
   n8n:
-    image: n8nio/n8n:3.3.0
+    image: &n8n n8nio/n8n:3.3.0
     network_mode: service:tailscale
     container_name: n8n
     environment:
@@ -22,6 +22,17 @@ services:
     volumes:
       - ${CONFIG}/n8n:/home/node/.n8n
     depends_on:
+      guard:
+        condition: service_completed_successfully
       tailscale:
         condition: service_healthy
     restart: always
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: n8n
+      IMAGE: *n8n
+    volumes:
+      - ${CONFIG}/n8n:/data

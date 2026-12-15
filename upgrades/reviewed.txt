@@ -1,0 +1,36 @@
+# Newest release line of each image whose release notes have been read (see .claude/skills/review-upgrades).
+# An image newer than this can't be deployed: bin/pre-deploy, the guard containers and CI all refuse it.
+# To allow one, read its release notes, prepare upgrades/apps/<app>.sh if it needs a migration, then raise it here.
+#
+# scope: major = compare 12 in 12.4.1, minor = compare 2026.11 in 2026.11.2 (apps that break between minors)
+#
+# image                                              scope  reviewed
+alpine                                               major  3
+dbeaver/cloudbeaver                                  major  26
+filegator/filegator                                  major  7
+flaresolverr/flaresolverr                            major  3
+frooodle/s-pdf                                       major  3
+ghcr.io/calibrain/shelfmark                          major  1
+ghcr.io/gethomepage/homepage                         major  2
+ghcr.io/grimmory-tools/grimmory                      major  3
+ghcr.io/huggingface/text-embeddings-inference        major  1
+ghcr.io/mealie-recipes/mealie                        major  3
+ghcr.io/moghtech/komodo-core                         minor  2.4
+ghcr.io/seerr-team/seerr                             major  3
+linuxserver/bazarr                                   major  1
+linuxserver/homeassistant                            minor  2026.11
+linuxserver/jackett                                  minor  0.24
+linuxserver/jellyfin                                 major  12
+linuxserver/mariadb                                  minor  11.8
+linuxserver/prowlarr                                 major  3
+linuxserver/radarr                                   major  7
+linuxserver/sonarr                                   major  4
+linuxserver/transmission                             major  4
+mongo                                                minor  8.3
+n8nio/n8n                                            major  3
+pihole/pihole                                        minor  2026.11
+qdrant/qdrant                                        minor  1.20
+qmcgaw/gluetun                                       minor  3.41
+restic/restic                                        minor  0.20
+tailscale/tailscale                                  major  1
+vaultwarden/server                                   minor  1.37

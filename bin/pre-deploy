@@ -1,0 +1,35 @@
+#!/bin/bash
+# Checks a stack before it is updated, while the current version keeps running. Used by `task <stack>-up`
+# and by Komodo, which both stop here if it fails.
+#   bin/pre-deploy <stack>
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need_env "$@"
+
+stack="${1:?usage: bin/pre-deploy <stack>}"
+dir="$(stack_dir "$stack")"
+command -v jq > /dev/null || die "jq is missing. Install it with: sudo apt install jq"
+"$ROOT/upgrades/check-reviewed" "$dir" "$ROOT/common"
+
+cd "$dir"
+state="$CONFIG/.upgrades"
+backups="$(backups_dir)/upgrades"
+mkdir -p "$state" "$backups"
+
+# guard service, app name, new image, container of the app it protects
+guards="$(docker compose config --format json | jq -r '
+  .services as $all | $all | to_entries[] | select(.value.environment.APP? and .value.environment.IMAGE?)
+  | .key as $guard
+  | ($all | to_entries[] | select(.value.depends_on[$guard]?) | .value.container_name) as $container
+  | [$guard, .value.environment.APP, .value.environment.IMAGE, $container] | @tsv')"
+
+while IFS=$'\t' read -r guard app image container; do
+  [ -n "$guard" ] || continue
+  # First deploy with a guard: the running container tells which version the data is on.
+  if [ ! -e "$state/$app" ]; then
+    current="$(docker inspect -f '{{.Config.Image}}' "$container" 2>/dev/null || true)"
+    if [ -n "$current" ]; then echo "${current##*:}" > "$state/$app"; fi
+  fi
+  docker compose run --rm --no-deps -T -e MODE=check "$guard" < /dev/null
+  if [ -e "$state/$app" ] && [ "$(cat "$state/$app")" != "${image##*:}" ]; then dump_databases "$backups/databases"; fi
+done <<< "$guards"

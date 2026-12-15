@@ -15,7 +15,7 @@ services:
     extra_hosts:
       - mariadb:10.250.0.10
   grimmory:
-    image: ghcr.io/grimmory-tools/grimmory:v3.6.0
+    image: &grimmory ghcr.io/grimmory-tools/grimmory:v3.6.0
     network_mode: service:tailscale
     container_name: grimmory
     environment:
@@ -32,11 +32,22 @@ services:
       # Shelfmark downloads land here; Grimmory imports them into the library.
       - ${DATA}/bookdrop:/bookdrop
     depends_on:
+      guard:
+        condition: service_completed_successfully
       tailscale:
         condition: service_healthy
       mariadb:
         condition: service_healthy
     restart: always
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: grimmory
+      IMAGE: *grimmory
+    volumes:
+      - ${CONFIG}/grimmory:/data
   mariadb:
     image: linuxserver/mariadb:11.8.10
     container_name: grimmory-mariadb

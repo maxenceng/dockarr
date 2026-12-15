@@ -1,6 +1,6 @@
 services:
   sonarr:
-    image: linuxserver/sonarr:4.0.20
+    image: &sonarr linuxserver/sonarr:4.0.20
     container_name: sonarr
     networks:
       - dockarr
@@ -8,11 +8,23 @@ services:
       - ${CONFIG}/sonarr:/config
       - ${DOWNLOADS}:/downloads
       - ${DATA}/tv:/tv
+    depends_on:
+      guard-sonarr:
+        condition: service_completed_successfully
     restart: always
     ports:
       - "8989:8989"
+  guard-sonarr:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: sonarr
+      IMAGE: *sonarr
+    volumes:
+      - ${CONFIG}/sonarr:/data
   sonarr-anime:
-    image: linuxserver/sonarr:4.0.20
+    image: &sonarr-anime linuxserver/sonarr:4.0.20
     container_name: sonarr-anime
     networks:
       - dockarr
@@ -20,11 +32,23 @@ services:
       - ${CONFIG}/sonarr-anime:/config
       - ${DOWNLOADS}:/downloads
       - ${DATA}/tv-anime:/tv-anime
+    depends_on:
+      guard-sonarr-anime:
+        condition: service_completed_successfully
     restart: always
     ports:
       - "9989:8989"
+  guard-sonarr-anime:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: sonarr-anime
+      IMAGE: *sonarr-anime
+    volumes:
+      - ${CONFIG}/sonarr-anime:/data
   radarr:
-    image: linuxserver/radarr:7.0.3
+    image: &radarr linuxserver/radarr:7.0.3
     container_name: radarr
     networks:
       - dockarr
@@ -32,11 +56,23 @@ services:
       - ${CONFIG}/radarr:/config
       - ${DOWNLOADS}:/downloads
       - ${DATA}/movies:/movies
+    depends_on:
+      guard-radarr:
+        condition: service_completed_successfully
     restart: always
     ports:
       - "7878:7878"
+  guard-radarr:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: radarr
+      IMAGE: *radarr
+    volumes:
+      - ${CONFIG}/radarr:/data
   radarr-anime:
-    image: linuxserver/radarr:7.0.3
+    image: &radarr-anime linuxserver/radarr:7.0.3
     container_name: radarr-anime
     networks:
       - dockarr
@@ -44,22 +80,47 @@ services:
       - ${CONFIG}/radarr-anime:/config
       - ${DOWNLOADS}:/downloads
       - ${DATA}/movies-anime:/movies-anime
+    depends_on:
+      guard-radarr-anime:
+        condition: service_completed_successfully
     restart: always
     ports:
       - "8878:7878"
+  guard-radarr-anime:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: radarr-anime
+      IMAGE: *radarr-anime
+    volumes:
+      - ${CONFIG}/radarr-anime:/data
   # Only started when PROWLARR_STACK=servarr (the default); the Taskfile enables this profile.
   # With PROWLARR_STACK=prowlarr, services/prowlarr runs it behind Tailscale instead.
   prowlarr:
-    image: linuxserver/prowlarr:3.0.2
+    image: &prowlarr linuxserver/prowlarr:3.0.2
     profiles: [prowlarr]
     container_name: prowlarr
     networks:
       - dockarr
     volumes:
       - ${CONFIG}/prowlarr:/config
+    depends_on:
+      guard-prowlarr:
+        condition: service_completed_successfully
     restart: always
     ports:
       - "9696:9696"
+  guard-prowlarr:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    profiles: [prowlarr]
+    environment:
+      APP: prowlarr
+      IMAGE: *prowlarr
+    volumes:
+      - ${CONFIG}/prowlarr:/data
   jackett:
     image: linuxserver/jackett:0.24.3081
     container_name: jackett

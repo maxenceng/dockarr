@@ -3,7 +3,7 @@
 # (a "hosts" entry in /etc/docker/daemon.json plus a systemd override that dropped `-H fd://`).
 #
 # Containers keep running: the script turns on Docker's live-restore with a reload (which restarts nothing)
-# before restarting the daemon. Only the containers that mount the Docker socket (Portainer, Homepage)
+# before restarting the daemon. Only the containers that mount the Docker socket (Homepage)
 # are restarted at the end, because they would otherwise keep a handle on the old, deleted socket.
 # live-restore stays on afterwards.
 #
@@ -40,7 +40,7 @@ trap 'on_error $LINENO' ERR
 [ "$(id -u)" -eq 0 ] || die "run as root: sudo bash $0 ${1:-}"
 command -v python3 >/dev/null || die "python3 is required to edit $DAEMON_JSON"
 
-port_open() { ss -ltn | grep -qE '[:.]2375\s'; }
+port_open() { grep -qE '[:.]2375\s' <<< "$(ss -ltn)"; }
 has_tcp_host() { grep -qs 'tcp://' "$DAEMON_JSON"; }
 override_is_ours() { [ -f "$OVERRIDE" ] && [ "$(tr -d ' \t\r\n' < "$OVERRIDE")" = "$OVERRIDE_OURS" ]; }
 live_restore_on() { [ "$(docker info --format '{{.LiveRestoreEnabled}}' 2>/dev/null)" = true ]; }

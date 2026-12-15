@@ -1,0 +1,16 @@
+# One-shot container that checks, backs up and migrates an app's data before a new version starts.
+# See upgrades/guard.sh. Each stack pulls it in with `extends`, sets APP and IMAGE, mounts the app's
+# data at /data, and makes the app depend on it with `condition: service_completed_successfully`.
+# (Relative paths here resolve against this directory.)
+services:
+  guard:
+    image: alpine:3.25.0
+    entrypoint: [ "sh", "/upgrades/guard.sh" ]
+    network_mode: none
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ../upgrades:/upgrades:ro
+      - ${CONFIG:?CONFIG is not set}/.upgrades:/state
+      - ${BACKUPS:-${CONFIG}/backups}/upgrades:/backup
+    restart: "no"

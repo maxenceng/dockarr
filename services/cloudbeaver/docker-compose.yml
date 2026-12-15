@@ -1,15 +1,27 @@
 services:
   cloudbeaver:
-    image: dbeaver/cloudbeaver:26.2.5
+    image: &cloudbeaver dbeaver/cloudbeaver:26.2.5
     container_name: cloudbeaver
     volumes:
       - ${CONFIG}/cloudbeaver:/opt/cloudbeaver/workspace
       - ${CONFIG}:/db
     ports:
       - "8978:8978"
+    depends_on:
+      guard:
+        condition: service_completed_successfully
     restart: always
     networks:
       - dockarr
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: cloudbeaver
+      IMAGE: *cloudbeaver
+    volumes:
+      - ${CONFIG}/cloudbeaver:/data
 networks:
   dockarr:
     external: true

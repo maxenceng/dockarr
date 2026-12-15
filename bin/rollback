@@ -1,0 +1,45 @@
+#!/bin/bash
+# Puts an app's data back to the backup taken before its last upgrade: bin/rollback <app>
+# Then revert the version in git and deploy again.
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need_env "$@"
+
+app="${1:?usage: bin/rollback <app>}"
+[[ "$app" =~ ^[a-z0-9-]+$ ]] || die "invalid app name"
+backups="$(backups_dir)/upgrades"
+# shellcheck disable=SC2012
+file="$(ls -1t "$backups/$app"-[0-9v]*.tar.gz 2>/dev/null | head -n 1)" || true
+[ -n "$file" ] || die "no upgrade backup for $app in $backups"
+tag="$(basename "$file" | sed -E "s/^$app-(.*)-[0-9]{8}-[0-9]{6}\.tar\.gz$/\1/")"
+
+# The stack and data directory of the app come from its guard.
+found=""
+for compose in "$ROOT"/services/*/docker-compose.yml; do
+  found="$(docker compose -f "$compose" config --format json | jq -r --arg app "$app" '
+    .services as $all | $all | to_entries[] | select(.value.environment.APP? == $app) | .key as $guard
+    | [ ($all | to_entries[] | select(.value.depends_on[$guard]?) | .key),
+        (.value.volumes[] | select(.target == "/data") | .source) ] | @tsv')"
+  [ -z "$found" ] || break
+done
+[ -n "$found" ] || die "no stack has a guard for $app"
+IFS=$'\t' read -r service data <<< "$found"
+
+echo "This stops $service and replaces $data with:"
+echo "  $file (version $tag)"
+echo "Anything the app saved since that backup is lost. The current data is kept in $data.before-rollback."
+read -r -p "Continue? [y/N] " answer
+[[ "$answer" =~ ^[Yy]$ ]] || die "aborted"
+
+docker compose -f "$compose" stop "$service"
+docker run --rm --network none -v "$(dirname "$data"):/parent" -v "$backups:/backup:ro" alpine:3.25.0 sh -euc '
+  rm -rf "/parent/$1.before-rollback"
+  mkdir "/parent/$1.restored"
+  tar xzf "/backup/$2" -C "/parent/$1.restored"
+  chown "$(stat -c %u:%g "/parent/$1")" "/parent/$1.restored"
+  chmod "$(stat -c %a "/parent/$1")" "/parent/$1.restored"
+  mv "/parent/$1" "/parent/$1.before-rollback"
+  mv "/parent/$1.restored" "/parent/$1"' _ "$(basename "$data")" "$(basename "$file")"
+docker run --rm --network none -v "$CONFIG/.upgrades:/state" alpine:3.25.0 sh -c 'echo "$2" > "/state/$1"' _ "$app" "$tag"
+echo "Restored. Now put $tag back in $compose, commit, and deploy the stack."
+if [ "$app" = grimmory ]; then echo "Its database dump is in $backups/databases/grimmory.sql.gz (restore it too)."; fi

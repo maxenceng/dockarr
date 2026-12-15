@@ -8,6 +8,11 @@ dest="$CONFIG/homepage"
 mkdir -p "$dest"
 cp homepage/* "$dest/"
 
+# Leave out the tiles of optional services this host doesn't use.
+if [ -z "${KOMODO_HREF:-}" ]; then
+  sed -i '/# only with KOMODO_HREF/,/# end/d' "$dest/services.yaml"
+fi
+
 # Escape a value for the replacement side of a sed s@...@...@ expression.
 escape() { printf '%s' "$1" | sed -e 's/[\\&@]/\\&/g'; }
 
