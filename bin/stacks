@@ -1,0 +1,36 @@
+#!/bin/bash
+# Prints the stacks of this host, one per line.
+#   bin/stacks              the ones to run: STACKS, or every stack if it isn't set. Pi-hole first (the others use its DNS).
+#   bin/stacks --deployed   the ones that have containers, Pi-hole last
+# Komodo is never included: it is optional and started with `task komodo-up`.
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need_env "$@"
+
+available="$(cd "$ROOT/services" && printf '%s\n' */ | tr -d / | grep -vx komodo)"
+# The standalone Prowlarr stack is only for hosts that don't run it inside servarr.
+if [ "${PROWLARR_STACK:-servarr}" = servarr ]; then runnable="$(grep -vx prowlarr <<< "$available")"; else runnable="$available"; fi
+
+if [ "${1:-}" = --deployed ]; then
+  projects="$(docker compose ls --all --quiet)"
+  deployed="$(grep -Fx -f <(echo "$projects") <<< "$available" || true)"
+  grep -vx pihole <<< "$deployed" || true
+  grep -x pihole <<< "$deployed" || true
+  exit 0
+fi
+
+wanted="$(tr -s ', \t' '\n' <<< "${STACKS:-}" | sed '/^$/d')"
+if [ -z "$wanted" ]; then
+  wanted="$runnable"
+else
+  while read -r name; do
+    grep -qFx -- "$name" <<< "$runnable" && continue
+    case "$name" in
+      komodo) die "STACKS: komodo doesn't go in this list, start it with: task komodo-up" ;;
+      prowlarr) die "STACKS: prowlarr runs inside servarr. Remove it from the list, or set PROWLARR_STACK=prowlarr" ;;
+      *) die "STACKS: there is no stack called '$name'. Available: $(paste -sd' ' <<< "$runnable")" ;;
+    esac
+  done <<< "$wanted"
+fi
+grep -x pihole <<< "$wanted" | head -n 1 || true
+grep -vx pihole <<< "$wanted" | sort -u || true

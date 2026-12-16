@@ -10,10 +10,6 @@ vars:
   #   servarr  (default) inside services/servarr, published on the host with the other *arr apps
   #   prowlarr           the standalone services/prowlarr stack, behind a Tailscale sidecar
   PROWLARR_IN: '{{.PROWLARR_STACK | default "servarr"}}'
-  # Every stack under services/, except pihole (`start` brings it up first), komodo (optional, see README)
-  # and the Prowlarr stack when unused.
-  STACKS:
-    sh: ls -1 services | grep -vx -e pihole -e komodo{{if ne .PROWLARR_IN "prowlarr"}} | grep -vx prowlarr{{end}}
 
 tasks:
   default:
@@ -99,18 +95,22 @@ tasks:
       - bash tests/guard.sh
 
   start:
-    desc: Start Pi-hole, then every other stack
+    desc: 'Start the stacks listed in STACKS (default: all of them), Pi-hole first'
+    vars:
+      STACKS:
+        sh: bin/stacks
     preconditions:
       - sh: '[ "{{.PROWLARR_IN}}" = servarr ] || [ "{{.PROWLARR_IN}}" = prowlarr ]'
         msg: 'PROWLARR_STACK must be "servarr" or "prowlarr", got "{{.PROWLARR_IN}}".'
     cmds:
-      - task: pihole-up
       - for: { var: STACKS }
         task: '{{.ITEM}}-up'
 
   teardown:
     desc: Stop and remove every dockarr stack (other containers on the host are left alone)
+    vars:
+      DEPLOYED:
+        sh: bin/stacks --deployed
     cmds:
-      - for: { var: STACKS }
+      - for: { var: DEPLOYED }
         task: '{{.ITEM}}-down'
-      - task: pihole-down

@@ -120,5 +120,24 @@ missing=""
 for guard in $guards; do grep -q "^ignore_services = .*\"$guard\"" "$root/komodo/resources.toml" || missing="$missing $guard"; done
 expect "Komodo ignores every guard" "$missing" ""
 
+# STACKS chooses what `task start` runs and what Homepage shows.
+stacks() { STACKS="$1" PROWLARR_STACK="${2:-servarr}" "$root/bin/stacks" 2> "$tmp/out" | paste -sd' '; }
+# shellcheck disable=SC2012
+every="$(cd "$root/services" && ls -d -- */ | tr -d / | grep -vx -e komodo -e prowlarr -e pihole | paste -sd' ')"
+expect "without STACKS, every stack runs" "$(stacks "")" "pihole $every"
+expect "STACKS limits them, Pi-hole first" "$(stacks "servarr, homepage pihole")" "pihole homepage servarr"
+expect "STACKS can leave Pi-hole out" "$(stacks "servarr")" "servarr"
+expect "standalone Prowlarr can be listed" "$(stacks "prowlarr jellyfin" prowlarr)" "jellyfin prowlarr"
+expect "a typo in STACKS is refused" "$(stacks "jelyfin" || true)$(grep -c "no stack called 'jelyfin'" "$tmp/out")" "1"
+tiles() {
+  (cd "$root/config" && STACKS="$1" bash homepage-setup.sh > "$tmp/out" 2>&1) || return 1
+  grep -oE '^(- |    - )[^:]+' "$CONFIG/homepage/services.yaml" | sed 's/^ *- //' | paste -sd,
+}
+expect "Homepage only shows the apps that run" "$(tiles "homepage jellyfin transmission")" "Media,JellyFin,Downloads,Transmission"
+# shellcheck disable=SC2013
+for name in $(grep -oE '# stack [a-z0-9 -]+$' "$root/config/homepage/services.yaml" | sed 's/# stack //'); do
+  [ -d "$root/services/$name" ] || fail "config/homepage/services.yaml: there is no stack called $name"
+done
+
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }
 echo "all passed"

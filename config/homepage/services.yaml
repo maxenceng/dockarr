@@ -1,9 +1,10 @@
 ---
+# "# stack <name>": config/homepage-setup.sh leaves the tile out if none of these stacks run on this host (STACKS).
 # For configuration options and examples, please see:
 # https://gethomepage.dev/latest/configs/services
 
 - Media:
-    - JellySeerr:
+    - JellySeerr: # stack jellyseerr
         icon: jellyseerr.svg
         href: JELLYSEERR_HREF
         description: Media Requests
@@ -12,7 +13,7 @@
           type: jellyseerr
           url: http://jellyseerr:5055
           key: JELLYSEERR_KEY
-    - JellyFin:
+    - JellyFin: # stack jellyfin
         icon: jellyfin.svg
         href: JELLYFIN_HREF
         description: Media Viewer
@@ -21,7 +22,7 @@
           type: jellyfin
           url: http://jellyfin:8096
           key: JELLYFIN_KEY
-    - Grimmory:
+    - Grimmory: # stack grimmory
         icon: booklore.svg
         href: GRIMMORY_HREF
         description: Book Library
@@ -33,7 +34,7 @@
           password: "GRIMMORY_PASSWORD"
 
 - Downloads:
-    - Sonarr:
+    - Sonarr: # stack servarr
         icon: sonarr.svg
         href: SONARR_HREF
         description: TV Show Manager
@@ -42,7 +43,7 @@
           type: sonarr
           url: SONARR_HREF
           key: SONARR_KEY
-    - Sonarr Anime:
+    - Sonarr Anime: # stack servarr
         icon: sonarr.svg
         href: SONARR_ANIME_HREF
         description: TV Anime Manager
@@ -51,7 +52,7 @@
           type: sonarr
           url: SONARR_ANIME_HREF
           key: SONARR_ANIME_KEY
-    - Radarr:
+    - Radarr: # stack servarr
         icon: radarr.svg
         href: RADARR_HREF
         description: Movie Manager
@@ -60,7 +61,7 @@
           type: radarr
           url: RADARR_HREF
           key: RADARR_KEY
-    - Radarr Anime:
+    - Radarr Anime: # stack servarr
         icon: radarr.svg
         href: RADARR_ANIME_HREF
         description: Anime Movie Manager
@@ -69,7 +70,7 @@
           type: radarr
           url: RADARR_ANIME_HREF
           key: RADARR_ANIME_KEY
-    - Bazarr:
+    - Bazarr: # stack servarr
         icon: bazarr.svg
         href: BAZARR_HREF
         description: Subtitles Manager
@@ -78,7 +79,7 @@
           type: bazarr
           url: BAZARR_HREF
           key: BAZARR_KEY
-    - Prowlarr:
+    - Prowlarr: # stack servarr prowlarr
         icon: prowlarr.svg
         href: PROWLARR_HREF
         description: Indexer Manager
@@ -87,7 +88,7 @@
           type: prowlarr
           url: PROWLARR_HREF
           key: PROWLARR_KEY
-    - Jackett:
+    - Jackett: # stack servarr
         icon: jackett.svg
         href: JACKETT_HREF
         description: Indexer Manager
@@ -96,7 +97,7 @@
           type: jackett
           url: JACKETT_HREF
           password: JACKETT_KEY
-    - Transmission:
+    - Transmission: # stack transmission
         icon: transmission.svg
         href: TRANSMISSION_HREF
         description: Torrent Downloader
@@ -107,18 +108,18 @@
           username: ""
           password: "TRANSMISSION_KEY"
           rpcUrl: /transmission/
-    - Shelfmark:
+    - Shelfmark: # stack shelfmark
         icon: shelfmark.png
         href: SHELFMARK_HREF
         description: Book Downloader
         siteMonitor: http://shelfmark:8084
 - Utils:
-    - Stirling:
+    - Stirling: # stack stirling
         icon: stirling-pdf.svg
         href: STIRLING_HREF
         description: PDF Manager
         siteMonitor: http://stirling:8080
-    - HomeAssistant:
+    - HomeAssistant: # stack home-assistant
         icon: home-assistant.svg
         href: HOME_ASSISTANT_HREF
         description: Home Assistant
@@ -129,7 +130,7 @@
           key: HOME_ASSISTANT_KEY
 
 - Management:
-    - PiHole:
+    - PiHole: # stack pihole
         icon: pi-hole.svg
         href: PIHOLE_HREF
         description: DNS AdBlocker
@@ -138,7 +139,7 @@
           type: pihole
           url: http://pihole
           key: PIHOLE_KEY
-    - CloudBeaver:
+    - CloudBeaver: # stack cloudbeaver
         icon: cloudbeaver.svg
         href: CLOUD_BEAVER_HREF
         description: Database Manager
@@ -156,19 +157,19 @@
           secret: KOMODO_SECRET
           showStacks: true
     # end
-    - Qdrant:
+    - Qdrant: # stack qdrant
         icon: qdrant.svg
         href: QDRANT_HREF
         description: Session Memory
         siteMonitor: http://qdrant:6333
-    - FileGator:
+    - FileGator: # stack file-gator
         icon: filegator.svg
         href: FILEGATOR_HREF
         description: File Management
         siteMonitor: FILEGATOR_HREF
 
 - Life Style:
-    - Mealie:
+    - Mealie: # stack mealie
         icon: mealie.svg
         href: MEALIE_HREF
         description: Recipes & Ingredient List
@@ -177,12 +178,12 @@
           type: mealie
           url: http://mealie:9000
           key: MEALIE_KEY
-    - Vaultwarden:
+    - Vaultwarden: # stack vaultwarden
         icon: bitwarden.svg
         href: VAULTWARDEN_HREF
         description: Password Manager
         siteMonitor: http://vaultwarden
-    - n8n:
+    - n8n: # stack n8n
         icon: n8n.svg
         href: N8N_HREF
         description: Automation

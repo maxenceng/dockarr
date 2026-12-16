@@ -49,6 +49,9 @@ Taskfile.yml                         task runner entry point
    - `DOWNLOADS`: Transmission download directory.
    - `TS_AUTHKEY` and `TS_DOMAIN`: Tailscale auth key and tailnet domain.
    - `GRIMMORY_DB_PASSWORD` and `GRIMMORY_DB_ROOT_PASSWORD`: passwords for Grimmory's MariaDB, set before its first start.
+   - `STACKS`: the apps to run, separated by spaces, named after the directories in `services/`
+     (for example `STACKS=pihole homepage servarr transmission`). Leave it empty to run all of them.
+     Homepage only shows these, after `task setup-config` and `task homepage-up`.
    - `PROWLARR_STACK`: where Prowlarr runs. `servarr` (default) runs it inside the `servarr` stack with
      the other *arr apps. `prowlarr` runs the standalone `services/prowlarr` stack behind Tailscale instead.
    - `TZ`, `PUID` and `PGID`: timezone and the user/group the containers write files as. They are required;
@@ -65,7 +68,7 @@ Taskfile.yml                         task runner entry point
    ```
 4. Start the stacks:
    ```sh
-   task start            # Pi-hole first (the other sidecars use it as DNS), then every stack in services/
+   task start            # Pi-hole first (the other sidecars use it as DNS), then the other stacks in STACKS
    ```
 
 ## Usage
@@ -74,9 +77,11 @@ Taskfile.yml                         task runner entry point
 task                  # list tasks
 task <service>-up     # create or update one stack (e.g. task jellyfin-up)
 task <service>-down   # stop and remove one stack
-task start            # bring up every stack
+task start            # bring up the stacks in STACKS (default: all of them)
 task teardown         # stop and remove every dockarr stack
 ```
+
+Removing an app from `STACKS` doesn't stop it: run `task <service>-down` too. Its data stays in `$CONFIG`.
 
 ### Closing the old Docker API on port 2375
 
@@ -189,6 +194,7 @@ task komodo-setup     # creates the stacks from komodo/resources.toml
 ```
 
 - It uses the checkout on the server, and discards uncommitted changes to tracked files there.
+- It deploys every stack in `komodo/resources.toml` and ignores `STACKS`.
 - A failed check stops the deployment and shows in Komodo. The old version keeps running.
 - Komodo doesn't update itself. Run `task komodo-up`, then `task komodo-agent`, after changing its version.
 - Anyone who can push to this repo controls the server. Protect the GitHub account with two-factor authentication.

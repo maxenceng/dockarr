@@ -6,6 +6,17 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.1.0 - 2026-12-16
+
+### Added
+
+- `STACKS` in `.env` chooses which apps run on your server, for example `STACKS=pihole homepage servarr transmission`.
+  `task start` only starts these, and Homepage only shows these. Leave it empty to run everything, as before.
+
+### Changed
+
+- `task teardown` only goes through the stacks that have containers, so it no longer needs the settings of apps you don't run.
+
 ## 3.0.0 - 2026-12-16
 
 ### Before updating
