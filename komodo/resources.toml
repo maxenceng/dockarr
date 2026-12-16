@@ -2,6 +2,23 @@
 # Every stack uses the checkout of this repo on the server and gets its environment from bin/with-env.
 # Not here on purpose: komodo (it can't update itself), and prowlarr (only used with PROWLARR_STACK=prowlarr).
 
+# Applies this file. On its own, because Komodo can't change a procedure while it runs: as a step of
+# deploy-changes, any change to deploy-changes would fail that step and block every deployment.
+# After changing update-definitions itself, run `task komodo-setup`.
+[[procedure]]
+name = "update-definitions"
+description = "Applies komodo/resources.toml"
+[procedure.config]
+schedule_format = "Cron"
+schedule = "0 5,20,35,50 * * * *"
+schedule_enabled = true
+schedule_alert = false
+failure_alert = true
+
+[[procedure.config.stage]]
+name = "Update definitions"
+executions = [ { execution.type = "RunSync", execution.params.sync = "dockarr" } ]
+
 [[procedure]]
 name = "deploy-changes"
 description = "Pulls the repo and redeploys the stacks whose files changed"
@@ -10,10 +27,6 @@ schedule = "Every 15 minutes"
 schedule_enabled = true
 schedule_alert = false
 failure_alert = true
-
-[[procedure.config.stage]]
-name = "Update stack definitions"
-executions = [ { execution.type = "RunSync", execution.params.sync = "dockarr" } ]
 
 [[procedure.config.stage]]
 name = "Pull"

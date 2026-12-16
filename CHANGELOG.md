@@ -6,6 +6,19 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## Unreleased
+
+### Before updating
+
+- Only if you deploy with Komodo: right after the update reaches the server, run `git pull` and `task komodo-setup` there.
+  Without it, Komodo stops deploying. Without Komodo, there is nothing to do.
+
+### Fixed
+
+- With Komodo, a release that changes the `deploy-changes` procedure no longer blocks every later deployment. A separate
+  procedure, `update-definitions`, now applies `komodo/resources.toml`. Updating to 2.1.1 had this problem too, and the same
+  command fixes it.
+
 ## 2.1.1 - 2026-12-16
 
 ### Fixed

@@ -110,6 +110,10 @@ pattern="$(sed -nE "s/.*pattern = '\\\\(.*)\\\\'.*/\\1/p" "$root/komodo/resource
 names="$(sed -n '/^\[\[stack\]\]/{n;s/^name = "\(.*\)"/\1/p}' "$root/komodo/resources.toml")"
 expect "only pihole is left out of deploy-changes" "$(grep -vE "$pattern" <<< "$names")" "pihole"
 
+# Komodo can't change a running procedure, so only update-definitions may run the sync.
+expect "only update-definitions runs the sync" \
+  "$(awk '/^\[\[procedure\]\]/{ getline; name = $3 } /"RunSync"/{ print name }' "$root/komodo/resources.toml" | tr -d '"')" "update-definitions"
+
 # Komodo reports a stack as unhealthy when a guard that has finished isn't in ignore_services.
 guards="$(grep -hoE '^  guard[a-z-]*:' "$root"/services/*/docker-compose.yml | tr -d ' :' | sort -u)"
 missing=""
