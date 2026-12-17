@@ -36,7 +36,7 @@
 7. Turn on the [nightly backups](backups.md).
 8. Fill in `.homepage.env`, then run `task setup-config` and `task homepage-up`.
 
-`task setup-config` overwrites the files it manages: everything from `config/homepage/` in `$CONFIG/homepage`, and
+`task setup-config` overwrites the files it manages: everything from `config/homepage/` and [your own design](services.md#homepage) in `$CONFIG/homepage`, and
 `configuration.yaml` in `$CONFIG/home-assistant`. Make lasting changes in `config/`, not in the copies.
 
 ## Settings in `.env`
@@ -81,6 +81,7 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `BACKUPS` | `$CONFIG/backups` | Where backups go, ideally on another disk. |
 | `RESTIC_PASSWORD` | none | Encrypts the nightly backups, which need it. **Without this password they can't be read**, so keep a copy elsewhere. |
 | `KOMODO_DB_PASSWORD`, `KOMODO_JWT_SECRET`, `KOMODO_ADMIN_PASSWORD` | none | Only for [Komodo](komodo.md). |
+| `PROWLARR_HTTP2` | `true` | `false` makes Prowlarr use HTTP/1.1, if an indexer fails with HTTP/2 errors such as `COMPRESSION_ERROR`. |
 | `N8N_FFMPEG` | `false` | `true` adds ffmpeg to n8n, and lets workflows run commands ([details](services.md#n8n)). |
 | `TUDUDI_MCP` | `false` | `true` lets AI assistants use Tududi through MCP. |
 | `SPEEDTEST_SCHEDULE` | `6 */6 * * *` | When Speedtest Tracker runs a test, in cron format. |

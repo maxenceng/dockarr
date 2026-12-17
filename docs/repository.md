@@ -66,7 +66,7 @@
 
 | File | What it is |
 |---|---|
-| `config/homepage-setup.sh` | Fills in the Homepage files and leaves out the apps you don't run |
+| `config/homepage-setup.sh` | Fills in the Homepage files, adds your own and leaves out the apps you don't run |
 | `config/homepage/services.yaml` | The tiles. `# stack <name>` ties a tile to its stack. |
 | `config/homepage/settings.yaml` | Theme and layout |
 | `config/homepage/widgets.yaml` | The bar at the top |

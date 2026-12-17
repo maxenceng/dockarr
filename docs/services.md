@@ -158,6 +158,17 @@ Dashboard with all the apps. [Documentation](https://gethomepage.dev/)
 
 - **Data:** `$CONFIG/homepage`, generated from `config/homepage/` and `.homepage.env` by `task setup-config`. Images are in
   `$CONFIG/images`.
+- **Your own design:** put your files in `../dockarr-env/homepage/`, the [private settings repo](secrets.md) (a plain
+  directory works too). They are used instead of the ones with the same name in `config/homepage/`, and others such as
+  `custom.css` are added. A `services.yaml` there replaces all the tiles: you then get new ones by copying them yourself.
+  - Use the names from `.homepage.env.example` for keys and passwords, for example `key: SONARR_KEY`. Never write the values
+    in these files.
+  - End a tile's first line with `# stack <name>` to hide it when that app isn't in `STACKS`.
+  - What you put in `homepage/images/` goes to `$CONFIG/images`, including web pages for an `iframe` widget: its address is
+    `/images/<file>`. Run `docker restart homepage` after adding one.
+  - Your media disk is at `/data`, for a `resources` widget with `disk: /data`.
+
+  Then run `task setup-config`. Removing one of your files there doesn't remove it from `$CONFIG`.
 - **Good to know:** it only shows the apps in `STACKS`. It can read the Docker socket, which gives it wide access to the
   server: don't expose it outside Tailscale.
 

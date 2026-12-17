@@ -170,6 +170,28 @@ tiles() {
   grep -oE '^(- |    - )[^:]+' "$CONFIG/homepage/services.yaml" | sed 's/^ *- //' | paste -sd,
 }
 expect "Homepage only shows the apps that run" "$(tiles "homepage jellyfin transmission")" "Media,JellyFin,Downloads,Transmission"
+own="$tmp/own-env/homepage"; mkdir -p "$own/images/weather"
+cat > "$own/services.yaml" <<'EOF'
+- Films:
+  - Player: # stack jellyfin
+      widget:
+        key: JELLYFIN_KEY
+        fields:
+          - movies
+  - Elsewhere:
+      href: https://example.com
+- Gone:
+  - Recipes: # stack mealie
+      widget:
+        fields:
+          - one
+EOF
+echo "body {}" > "$own/custom.css"; echo hi > "$own/images/weather/index.html"
+(cd "$root/config" && DOCKARR_ENV="$tmp/own-env" JELLYFIN_KEY=abc STACKS=jellyfin bash homepage-setup.sh > "$tmp/out" 2>&1) || fail "own Homepage files: $(cat "$tmp/out")"
+expect "your own Homepage files are used" "$(tr -d ' \n' < "$CONFIG/homepage/services.yaml")" \
+  "-Films:-Player:widget:key:abcfields:-movies-Elsewhere:href:https://example.com"
+expect "with their stylesheet and images" "$(cat "$CONFIG/homepage/custom.css" "$CONFIG/images/weather/index.html" | paste -sd' ')" "body {} hi"
+expect "and the other files are still there" "$(cmp "$root/config/homepage/widgets.yaml" "$CONFIG/homepage/widgets.yaml" && echo same)" "same"
 # shellcheck disable=SC2013
 for name in $(grep -oE '# stack [a-z0-9 -]+$' "$root/config/homepage/services.yaml" | sed 's/# stack //'); do
   [ -d "$root/services/$name" ] || fail "config/homepage/services.yaml: there is no stack called $name"

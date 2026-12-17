@@ -6,6 +6,7 @@ Instead of `.env` and `.homepage.env`, the settings can be in a separate **priva
 ../dockarr-env/config.env    plain settings
 ../dockarr-env/secrets.env   secrets, encrypted with SOPS
 ../dockarr-env/.sops.yaml    the public keys that can decrypt them, one per machine
+../dockarr-env/homepage/     optional, your own Homepage design (see services.md)
 ```
 
 `bin/with-env` uses it as soon as `secrets.env` exists there, and then ignores `.env` and `.homepage.env`. Secrets are

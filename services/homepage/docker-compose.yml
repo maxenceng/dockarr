@@ -19,6 +19,8 @@ services:
     volumes:
       - ${CONFIG}/homepage:/app/config
       - ${CONFIG}/images:/app/public/images
+      # Read-only, so a widget can show how full the media disk is.
+      - ${DATA:-${CONFIG}/images}:/data:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       tailscale:

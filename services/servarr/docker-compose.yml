@@ -103,6 +103,9 @@ services:
     container_name: prowlarr
     networks:
       - dockarr
+    environment:
+      # .NET setting. Some indexers break HTTP/2 connections: PROWLARR_HTTP2=false makes it use HTTP/1.1.
+      - DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=${PROWLARR_HTTP2:-true}
     volumes:
       - ${CONFIG}/prowlarr:/config
     depends_on:

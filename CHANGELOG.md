@@ -6,6 +6,17 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.6.0 - 2026-12-17
+
+### Added
+
+- Your own Homepage design: files in `homepage/` in your private settings repo replace the ones from this repo, or are added
+  to them. See [services.md](docs/services.md#homepage).
+- Homepage can show how full your media disk is: `$DATA` is mounted read-only at `/data`.
+- `PROWLARR_HTTP2=false`, for indexers that fail with HTTP/2 errors.
+
+Nothing to do. Homepage and Prowlarr restart once.
+
 ## 3.5.0 - 2026-12-17
 
 ### Added
