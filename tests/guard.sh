@@ -30,7 +30,7 @@ for file in "$root"/services/*/docker-compose.yml; do
     definition="services/$name/komodo.toml"
   fi
   if [ "$(grep -cE "^name = \"$name\"$|^run_directory = \"services/$name\"$|bin/pre-deploy $name\"$" "$root/$definition" 2>/dev/null)" != 3 ]; then
-    fail "$name isn't defined correctly in $definition"
+    fail "$name isn't defined correctly in $definition (services/$name/komodo.toml for an optional app)"
   fi
 done
 
@@ -143,8 +143,7 @@ expect "Komodo ignores every guard" "$missing" ""
 # STACKS chooses what `task start` runs and what Homepage shows.
 stacks() { STACKS="$1" PROWLARR_STACK="${2:-servarr}" "$root/bin/stacks" 2> "$tmp/out" | paste -sd' '; }
 # shellcheck disable=SC2012
-every="$(cd "$root/services" && ls -d -- */ | tr -d / | grep -vx -e komodo -e prowlarr -e pihole \
-  -e cloudflared -e freshrss -e tududi -e speedtest-tracker | paste -sd' ')"
+every="$(cd "$root/komodo/stacks" && ls -- *.toml | sed 's/\.toml$//' | grep -vx pihole | paste -sd' ')"
 expect "without STACKS, every stack runs except the optional ones" "$(stacks "")" "pihole $every"
 expect "STACKS limits them, Pi-hole first" "$(stacks "servarr, homepage pihole")" "pihole homepage servarr"
 expect "STACKS can leave Pi-hole out" "$(stacks "servarr")" "servarr"

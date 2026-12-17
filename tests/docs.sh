@@ -38,7 +38,7 @@ done < <(grep '^| `' docs/repository.md | cut -d'|' -f2 | grep -oE '`[^`<]+`' | 
 
 # anchors <page>: the link targets of its headings, the way GitHub makes them
 anchors() { sed -nE 's/^#+ //p' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9 _-]//g; s/ /-/g'; }
-for page in README.md docs/*.md; do
+for page in README.md CONTRIBUTING.md docs/*.md; do
   while read -r link; do
     case "$link" in http*) continue ;; esac
     target="${link%%#*}"; anchor=""

@@ -14,6 +14,7 @@ without opening ports on the LAN. [Task](https://taskfile.dev) wraps the common 
 | Tools | Stirling-PDF, FileGator, n8n, CloudBeaver, Vaultwarden |
 | Network | Pi-hole |
 | AI | Qdrant, text-embeddings-inference |
+| Optional apps | FreshRSS, Tududi (tasks), Speedtest Tracker, cloudflared (Cloudflare Tunnel) |
 | Optional | Komodo (automatic deployment from git) |
 
 ## Quick start
@@ -39,7 +40,8 @@ task start            # every app except the optional ones, or the ones listed i
 | [Backups](docs/backups.md) | Nightly backups and how to restore them |
 | [Encrypted secrets](docs/secrets.md) | Optional: settings in a private repo instead of `.env` |
 | [Komodo](docs/komodo.md) | Optional: automatic deployment from git |
-| [Repository](docs/repository.md) | Every file, how to add an app, tests and releases |
+| [Repository](docs/repository.md) | Every file, tests and releases |
+| [Contributing](CONTRIBUTING.md) | How to add or suggest an app |
 
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md) and the
 [releases](https://github.com/maxenceng/dockarr/releases). Read "Before updating" before each `git pull`.

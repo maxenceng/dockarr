@@ -6,6 +6,12 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.6.1 - 2026-12-17
+
+### Added
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to add an app through a pull request, or suggest one. Nothing changes on your server.
+
 ## 3.6.0 - 2026-12-17
 
 ### Added

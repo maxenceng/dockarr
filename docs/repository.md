@@ -7,6 +7,7 @@
 | File | What it is |
 |---|---|
 | `README.md` | Overview and quick start |
+| `CONTRIBUTING.md` | How to add or suggest an app |
 | `CHANGELOG.md` | What changed in each version, for people who run it. Releases are made from it. |
 | `CLAUDE.md` | Rules for Claude Code in this repo |
 | `Taskfile.yml` | The `task` commands ([commands.md](commands.md)) |
@@ -94,22 +95,15 @@
 | `tests/guard.sh` | Tests of the stacks, upgrades, rollbacks and app selection |
 | `tests/docs.sh` | Checks that everything is documented |
 | `.github/workflows/check.yml` | Runs the tests on every pull request and push, then publishes the release |
+| `.github/pull_request_template.md` | What a new pull request's description starts with |
 | `.github/release.sh` | Publishes the newest version in `CHANGELOG.md` |
 | `.claude/skills/review-upgrades/SKILL.md` | The `/review-upgrades` command for Claude Code |
 | `docs/setup.md`, `docs/services.md`, `docs/commands.md`, `docs/upgrades.md`, `docs/backups.md`, `docs/secrets.md`, `docs/komodo.md`, `docs/repository.md` | This documentation |
 
 ## Adding an app
 
-1. Create `services/<name>/docker-compose.yml`. To put it behind Tailscale, start from `services/mealie`: change the names,
-   and the port in `config/serve.json`. Pin the image to an exact version.
-2. If its upgrades can't be undone, keep the `guard` service and point it at the app's data. Otherwise remove it, and the
-   `depends_on` entry.
-3. Add its image to `upgrades/reviewed.txt`, and create `komodo/stacks/<name>.toml` from another app's (with `ignore_services` for its guard).
-   For an app that not everyone wants, put that file at `services/<name>/komodo.toml`: it then only runs if it's in `STACKS`.
-4. Add new settings to `.env.example`.
-5. Optional: add a tile to `config/homepage/services.yaml`, ending its first line with `# stack <name>`, and its settings to
-   `.homepage.env.example`.
-6. Document it in [services.md](services.md) and [setup.md](setup.md), add it to `CHANGELOG.md`, and run `task test`.
+The steps are in [CONTRIBUTING.md](../CONTRIBUTING.md#adding-an-app). Those are for optional apps. For one that runs on every
+server, create `komodo/stacks/<name>.toml` instead of `services/<name>/komodo.toml`.
 
 `task start` and `task teardown` find it by themselves.
 
