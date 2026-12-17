@@ -35,6 +35,7 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 |---|---|
 | `task tools` | Installs `sops` and `age` in `~/.local/bin`, for the [encrypted secrets](secrets.md). |
 | `task secrets` | Opens the encrypted secrets in your editor. |
+| `task show` | Lists the names of all your settings and passwords, without their values. |
 | `task show -- <NAME>` | Prints one setting or password, for example `task show -- KOMODO_ADMIN_PASSWORD`. |
 | `task roll-key -- <machine>` | Replaces the key of one machine. |
 | `task komodo-up` | Starts or updates [Komodo](komodo.md). |

@@ -1,9 +1,25 @@
 # Release reports
 
 How each release went: what changed and why, what went well, what went wrong, and what follows from it. What to do when
-updating is in the [changelog](../CHANGELOG.md), not here. Reports start with 3.3.0.
+updating is in the [changelog](../CHANGELOG.md), not here.
 
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
+The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
+
+## 3.7.2
+
+**What changed.** Reports for 2.0.0 to 3.2.0, so every release since 2.0.0 has one. `task show` lists the names of
+the settings, because there was no easy way to find them.
+
+**What went well**
+- They're based on the notes and test results kept from that work, not on memory.
+
+**What went wrong**
+- Read together, they show a pattern: most problems came from several deployments running at once, or from changes to Komodo
+  that were released without a trial in Komodo.
+
+**To follow up**
+- The list in `task show` has no automated test. It was tried with encrypted settings, but not with a plain `.env`.
 
 ## 3.7.1
 
@@ -140,3 +156,120 @@ run if listed in `STACKS`, so nobody gets apps they didn't ask for.
 
 **To follow up**
 - The standalone Prowlarr was defined in the test Komodo, but not started there.
+
+## 3.2.0
+
+**What changed.** Documentation for every app, setting, command and file, and the removal of what nothing used any more.
+
+**What went well**
+- A new test fails when something isn't documented. It was tried by leaving things out.
+- Writing everything down exposed real problems. Home Assistant started in recovery mode on a new server, because some files
+  were missing. That was fixed here and tried on a fresh install.
+
+**What went wrong**
+- FileGator was found to go back to its public default password each time its container was recreated. This release only
+  documented it. The fix came in 3.7.0.
+- The "first start" steps of the apps were written from their configuration, without trying each one.
+
+**To follow up**
+- The new test doesn't cover everything: it missed the README in 3.4.0.
+
+## 3.1.0
+
+**What changed.** `STACKS` chooses which apps run on a server. Until now `task start` started all of them.
+
+**What went well**
+- Without `STACKS`, nothing changes: the same apps and the same Homepage tiles, checked by comparing before and after.
+- The live server took the update at the next pass without problems.
+
+**What went wrong**
+- A colon in a description broke the Taskfile, and with it every `task` command. It was found by running the real command, and
+  fixed before the release.
+- Komodo ignored the setting and kept deploying every app. This was known, and fixed in 3.3.0.
+
+**To follow up**
+- `task start` and `task teardown` were only tried as dry runs.
+
+## 3.0.0
+
+**What changed.** Komodo applies its own definitions in a separate procedure. This repairs a problem caused by 2.1.1.
+
+**What went well**
+- The apps kept running the whole time. Only new deployments were blocked.
+- All three procedures were followed on their new schedule on the live server, and ran without errors.
+- A test now checks that only `update-definitions` applies the definitions.
+
+**What went wrong**
+- The new procedure was released without having been tried in Komodo first. It worked, but 2.1.1 had been released the same
+  way.
+- The changelog went out with the title "Unreleased", so a second commit was needed to publish the release.
+
+**To follow up**
+- Changes to Komodo's procedures should be tried in a separate Komodo before a release. This was done from 3.3.0 on.
+
+## 2.1.1
+
+**What changed.** Fixes for three problems seen while 2.1.0 was being deployed.
+
+**What went well**
+- The new test for the database backups failed on the old code with the same error as on the live server, and passes now.
+- Pi-hole's separate schedule worked the first time.
+
+**What went wrong**
+- **It blocked every later deployment with Komodo.** It changed the `deploy-changes` procedure, which applied its own
+  definition as a step, and Komodo can't change a procedure while it runs. Two passes failed, until `task komodo-setup` was
+  run by hand. Version 3.0.0 fixes the cause.
+- It was released as a patch with nothing to do by hand, which turned out to be wrong for anyone using Komodo.
+
+## 2.1.0
+
+**What changed.** Updates for about 14 apps and components, with security fixes for Home Assistant, Mealie, Transmission and
+CloudBeaver. Bazarr's data is now backed up before its upgrades.
+
+**What went well**
+- The release notes were read before the update, and most new versions were tried with empty test data.
+- FileGator 8 and MongoDB 9 were left out: the first is a complete rewrite, and Komodo doesn't say it supports the second.
+- When some updates failed, the old versions kept running, and Komodo finished the job by itself 15 minutes later.
+
+**What went wrong**
+- Four stacks failed at the first pass. Two upgrades at the same time wrote to the same temporary database backup, which stopped
+  one. Pi-hole restarted during the pass, which very likely cut the server's DNS for the three others. Both are fixed in 2.1.1.
+- Komodo showed `servarr` as unhealthy, because Bazarr's new guard was missing from its list of containers to ignore.
+
+**To follow up**
+- The new Jellyfin image wasn't tried before the release, and Jackett's many small releases were only searched for breaking
+  changes, not read one by one.
+
+## 2.0.1
+
+**What changed.** Jackett and restic updates get their own pull requests, and Renovate's list of pending updates is visible.
+
+**What went well**
+- The problem was found with a trial run of Renovate, before it had opened any pull request.
+
+**What went wrong**
+- Nothing in the repo showed that Renovate was doing nothing at all: its service had been set to "Silent", a mode without pull
+  requests or issues. That had to be changed on its website.
+
+## 2.0.0
+
+**What changed.** How a server is run. Guards check and back up an app's data before an upgrade, backups run every night, Komodo
+can deploy from git, and secrets can be encrypted. Before, updates were done by hand over SSH. The old `migrate/` scripts
+did nothing after a `git pull`, because the new version was already in the files.
+
+**What went well**
+- Komodo was tried on a separate computer first. It kept the old version running when an upgrade was refused.
+- The first real backup was checked by restoring Vaultwarden next to the live one: every entry was there.
+- An update without Komodo or encrypted secrets was simulated too, with a plain `.env` and an older CloudBeaver. That led to
+  three fixes, among them a check for `jq`.
+
+**What went wrong**
+- Komodo's first pass on the live server failed for every app, because all the deployments updated the private settings repo at
+  the same time. No container was touched. Fixed before the release, and the second try worked.
+- The trial on the separate computer had deployed only one app, so it couldn't show this. Problems with several deployments at
+  once came back in 2.1.0.
+- Replacing a key didn't work in the first trial. Also fixed before the release.
+
+**To follow up**
+- Backups stay on the same server. A copy elsewhere is still missing.
+- Nobody is told when a deployment fails.

@@ -36,6 +36,7 @@
 
 | File | What it is |
 |---|---|
+| `bin/show` | Lists the names of the settings, or prints one |
 | `bin/with-env` | Runs a command with the settings loaded, from `.env` or the private repo |
 | `bin/stacks` | Lists the stacks this server runs (`STACKS`), or has containers for |
 | `bin/deploy` | Updates one stack: check, download, start |

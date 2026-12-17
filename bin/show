@@ -1,0 +1,18 @@
+#!/bin/bash
+# Prints one setting or password, or the names of all of them. Never prints a value that wasn't asked for.
+#   bin/show          the names, from the same files as bin/with-env
+#   bin/show <NAME>   its value
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+if [ $# -eq 0 ]; then
+  env_dir="${DOCKARR_ENV:-$ROOT/../dockarr-env}"
+  if [ -f "$env_dir/secrets.env" ]; then files=("$env_dir/config.env" "$env_dir/secrets.env"); else files=("$ROOT/.env" "$ROOT/.homepage.env"); fi
+  # Names aren't encrypted, so nothing is decrypted here. SOPS adds its own lines, sops_*.
+  names="$(sed -nE 's/^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' "${files[@]}" 2>/dev/null | grep -v '^sops_' | sort -u || true)"
+  [ -n "$names" ] || die "no settings found (see docs/setup.md)"
+  echo "$names"
+  exit 0
+fi
+need_env "$@"
+printenv "$1" || die "there is no setting called '$1'. List them with: task show"

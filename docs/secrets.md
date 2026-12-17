@@ -43,7 +43,8 @@ On your computer:
 
 ```sh
 task secrets               # edit the secrets, then commit and push in ../dockarr-env
-task show -- <NAME>        # print one setting or password
+task show                  # list the names of the settings and passwords
+task show -- <NAME>        # print one of them
 task roll-key -- server    # replace the key of one machine, step by step
 ```
 

@@ -6,6 +6,13 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.7.2 - 2026-12-17
+
+### Added
+
+- `task show` without a name lists all your settings and passwords, without their values. A wrong name now gives a clear message.
+- [Reports](docs/releases.md) for 2.0.0 to 3.2.0, so every release since 2.0.0 has one.
+
 ## 3.7.1 - 2026-12-17
 
 ### Fixed
