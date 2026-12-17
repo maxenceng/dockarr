@@ -45,6 +45,10 @@ layout:
     style: row
     columns: 2
     header: false
+  Monitoring:
+    style: row
+    columns: 2
+    header: false
   Bookmarks:
     style: row
     columns: 4

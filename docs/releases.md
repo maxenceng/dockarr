@@ -6,6 +6,23 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.8.1
+
+**What changed.** On Homepage, Uptime Kuma and ntfy get their own row. In 3.8.0 they were added to Management, which is laid
+out for exactly 5 tiles, so they made a second row of two.
+
+**What went well**
+- The generated dashboard was checked with and without the two apps: Management keeps its 5 tiles, and no empty row appears
+  on a server without them.
+
+**What went wrong**
+- 3.8.0 checked that the tiles were generated, not how they looked. Nobody looked at the page before the release.
+
+**To follow up**
+- After 3.8.0, setting up Uptime Kuma, ntfy and the phone took several tries: the short name `http://ntfy` with https, a
+  subscription on ntfy.sh instead of the server, and a mistyped password. The docs say what to do, but a check that the phone
+  is subscribed would help.
+
 ## 3.8.0
 
 **What changed.** Optional ntfy and Uptime Kuma apps, alerts on your phone, a daily disk check and a weekly cleanup. Until now

@@ -6,6 +6,13 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.8.1 - 2026-12-18
+
+### Fixed
+
+- Homepage: Uptime Kuma and ntfy have their own row, next to Stirling-PDF and Home Assistant, instead of a second row of
+  two tiles under Management. Run `task setup-config`, then `docker restart homepage`, to see it.
+
 ## 3.8.0 - 2026-12-18
 
 ### Added
