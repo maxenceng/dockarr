@@ -22,8 +22,7 @@ Everything in `$CONFIG` goes to an encrypted [restic](https://restic.net) reposi
 
 ## Checking that it works
 
-The last run is logged in `~/.local/state/dockarr-backup.log`. If a backup fails, a notification appears in Home Assistant,
-provided `HOME_ASSISTANT_HREF` and `HOME_ASSISTANT_KEY` are set.
+The last run is logged in `~/.local/state/dockarr-backup.log`. If a backup fails, you get an alert: see [monitoring.md](monitoring.md#alerts-on-your-phone).
 
 ## Restoring an app
 

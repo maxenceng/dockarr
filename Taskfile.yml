@@ -51,6 +51,14 @@ tasks:
     desc: 'Back up the app data now (add -- --install to run it every night, -- --list to list the backups)'
     cmd: bin/backup {{.CLI_ARGS}}
 
+  disks:
+    desc: 'Check the disks and the free space (add -- --install to do it every day and get an alert if something is wrong)'
+    cmd: bin/check-disks {{.CLI_ARGS}}
+
+  cleanup:
+    desc: 'Remove unused Docker images and build cache older than a week (add -- --install to do it every Sunday)'
+    cmd: bin/cleanup {{.CLI_ARGS}}
+
   restore:
     desc: 'Extract an app directory from a backup, next to the live data (task restore -- vaultwarden)'
     cmd: bin/restore {{.CLI_ARGS}}

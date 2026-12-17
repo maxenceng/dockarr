@@ -31,6 +31,22 @@ ensure_dir() {
   done
 }
 
+# notify <title> <message>: sends an alert to ntfy if this server runs it, otherwise to Home Assistant if it's set up.
+# Never fails: an alert that can't be sent mustn't stop what reported it.
+notify() {
+  # The tokens go through stdin so they don't show in the process list.
+  if [ -n "${NTFY_TOKEN:-}" ] && curl -fsS -m 20 -o /dev/null -H @- -H "Title: $1" -H "Tags: warning" -d "$2" \
+    http://127.0.0.1:2586/dockarr <<< "Authorization: Bearer $NTFY_TOKEN" 2>/dev/null; then
+    return 0
+  fi
+  if [ -n "${HOME_ASSISTANT_HREF:-}" ] && [ -n "${HOME_ASSISTANT_KEY:-}" ]; then
+    jq -n --arg title "$1" --arg message "$2" '{notification_id: ("dockarr_" + ($title | ascii_downcase | gsub("[^a-z]+"; "_"))), $title, $message}' \
+      | curl -fsS -m 20 -o /dev/null -H @/dev/fd/3 -H 'Content-Type: application/json' -d @- \
+        "$HOME_ASSISTANT_HREF/api/services/persistent_notification/create" 3<<< "Authorization: Bearer $HOME_ASSISTANT_KEY" 2>/dev/null && return 0
+  fi
+  echo "WARNING: alert not sent, neither ntfy nor Home Assistant answered: $1" >&2
+}
+
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ]; }
 
 # dump_databases <directory>: consistent dumps of the database servers.

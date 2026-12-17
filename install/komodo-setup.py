@@ -5,6 +5,7 @@
   komodo-setup.py setup            create or update the repo and the sync, then the stacks: those in STACKS, or the default ones
   komodo-setup.py homepage-key     print read-only API credentials for the Homepage widget
 """
+import base64
 import json
 import os
 import pathlib
@@ -110,9 +111,22 @@ def setup(token):
     for stack in unwanted:
         post("/write/DeleteStack", {"id": stack["id"]}, token)
         print(f"Stack {stack['name']}: removed")
+    alerter(token, wanted)
     wait(token, post("/execute/RunSync", {"sync": "dockarr"}, token))
     stacks = post("/read/ListStacks", {}, token)
     print(f"{len(stacks)} stacks: {', '.join(sorted(stack['name'] for stack in stacks))}")
+
+
+def alerter(token, wanted):
+    """Sends Komodo's alerts to ntfy, when this server runs it. Only the ones worth acting on."""
+    if "ntfy" not in wanted or not os.environ.get("NTFY_TOKEN"):
+        return
+    # Komodo's ntfy alerter has no token setting, but ntfy also takes it in the address.
+    auth = base64.urlsafe_b64encode(f"Bearer {os.environ['NTFY_TOKEN']}".encode()).decode().rstrip("=")
+    create_or_update(token, "Alerter", "ntfy", {
+        "enabled": True,
+        "endpoint": {"type": "Ntfy", "params": {"url": f"http://ntfy/dockarr?auth={auth}"}},
+        "alert_types": ["Test", "ServerUnreachable", "ServerDockerUnavailable", "StackUnhealthy", "ProcedureFailed"]})
 
 
 def homepage_key(token):

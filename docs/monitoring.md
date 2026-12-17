@@ -1,0 +1,56 @@
+# Alerts and maintenance (optional)
+
+Everything here is optional. Without it, dockarr works as before, but nobody is told when something goes wrong.
+
+## Alerts on your phone
+
+[ntfy](services.md#ntfy) receives the alerts and sends them to the ntfy app on your phone. Run it, then:
+
+| What fails | Who sends the alert | Set up with |
+|---|---|---|
+| A deployment, a server or Docker that doesn't answer, an app that stays unhealthy | Komodo | `task komodo-setup`, once ntfy runs |
+| An app that stops answering | [Uptime Kuma](services.md#uptime-kuma) | its web page |
+| The nightly backup | `bin/backup` | nothing more |
+| A disk that fails or fills up | `bin/check-disks` | `task disks -- --install` |
+
+The alerts go to the `dockarr` topic. Without ntfy, the backup and disk alerts go to Home Assistant instead, if
+`HOME_ASSISTANT_HREF` and `HOME_ASSISTANT_KEY` are set. Komodo and Uptime Kuma need ntfy.
+
+To try it: `bin/with-env bash -c '. bin/lib.sh; notify "Test" "Hello from dockarr"'`.
+
+## Disks
+
+```sh
+task disks                  # show the health of the disks and the free space
+task disks -- --install     # check every day at 07:00, and send an alert if something is wrong
+task disks -- --enable      # turn SMART on, where a disk has it off
+```
+
+Some disks come with SMART turned off, and then record nothing. `task disks` says so. `--enable` turns it on, a setting
+each disk keeps, and changes nothing else.
+
+- **Health:** reads each disk's SMART data, in a privileged container (`disks/Dockerfile`). It reports a disk that says it is
+  failing, and any increase of the counters that only go up on a dying disk: reallocated, pending and uncorrectable
+  sectors, or media errors on NVMe. A count that is already above 0 is reported once, then only when it grows.
+- **Space:** warns when `/`, `$CONFIG`, `$DATA` or `$BACKUPS` is 90% full, or `DISK_ALERT_PERCENT`.
+- A sleeping disk isn't woken up: it is checked another day. Disks behind some USB adapters have no SMART data.
+
+The last run is logged in `~/.local/state/dockarr-disks.log`.
+
+## Cleanup
+
+```sh
+task cleanup                # now
+task cleanup -- --install   # every Sunday at 05:00
+```
+
+It removes the Docker images that no container uses and the build cache, when they are more than a week old. Containers,
+volumes and app data are never touched. An image that was removed is downloaded again when it's needed.
+
+Container logs are kept by Docker without a size limit. They are usually small, but a noisy app can fill a disk. To cap them,
+create `/etc/docker/daemon.json` with the content below, then run `sudo systemctl restart docker`, which restarts every app.
+The limit applies to containers created afterwards, so to each app at its next update.
+
+```json
+{ "log-driver": "local", "log-opts": { "max-size": "20m", "max-file": "3" } }
+```

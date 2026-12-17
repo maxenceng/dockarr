@@ -27,6 +27,8 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 | `task backup` | Backs up the apps' data now. |
 | `task backup -- --install` | Does it every night at 04:00. |
 | `task backup -- --list` | Lists the backups. |
+| `task disks` | Shows the health of the disks and the free space. `-- --install` checks every day and alerts you ([monitoring.md](monitoring.md#disks)). |
+| `task cleanup` | Removes unused Docker images and build cache older than a week. `-- --install` does it every Sunday. |
 | `task restore -- <directory> [snapshot]` | Extracts a directory of `$CONFIG` from the latest backup, or from the given one. Changes nothing live. |
 
 ## Optional features

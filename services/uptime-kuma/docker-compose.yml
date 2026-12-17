@@ -1,0 +1,39 @@
+# Source: https://github.com/louislam/uptime-kuma/blob/2.5.13/compose.yaml
+# Checks that the apps answer, and sends an alert when one doesn't. The checks are set up in its web page.
+# The image has its own health check. "slim": without the built-in MariaDB, which isn't used here.
+
+services:
+  tailscale:
+    extends:
+      file: ../../common/tailscale.yml
+      service: tailscale
+    container_name: tailscale-uptime-kuma
+    hostname: uptime-kuma
+    volumes:
+      - ./config:/config
+      - ${CONFIG}/ts/state/uptime-kuma:/var/lib/tailscale
+  uptime-kuma:
+    image: &uptime-kuma louislam/uptime-kuma:2.5.13-slim
+    network_mode: service:tailscale
+    container_name: uptime-kuma
+    environment:
+      - TZ=${TZ:?TZ is not set (see .env)}
+      # Skips the database question on the first start.
+      - UPTIME_KUMA_DB_TYPE=sqlite
+    volumes:
+      - ${CONFIG}/uptime-kuma:/app/data
+    depends_on:
+      guard:
+        condition: service_completed_successfully
+      tailscale:
+        condition: service_healthy
+    restart: always
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: uptime-kuma
+      IMAGE: *uptime-kuma
+    volumes:
+      - ${CONFIG}/uptime-kuma:/data

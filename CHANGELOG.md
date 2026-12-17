@@ -6,6 +6,18 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.8.0 - 2026-12-18
+
+### Added
+
+- Optional apps: **ntfy**, which sends alerts to your phone, and **Uptime Kuma**, which checks that your apps answer. To use
+  them, add them to `STACKS` and follow [monitoring.md](docs/monitoring.md). ntfy needs two new settings first, `NTFY_TOKEN`
+  and `NTFY_PASSWORD_HASH`.
+- With ntfy, you get an alert when a Komodo deployment fails (after `task komodo-setup`), when the nightly backup fails, or
+  when a disk has a problem.
+- `task disks` shows the health of your disks and the free space, and `task disks -- --install` checks them every day.
+- `task cleanup` removes unused Docker images and build cache, and `task cleanup -- --install` does it every Sunday.
+
 ## 3.7.2 - 2026-12-17
 
 ### Added

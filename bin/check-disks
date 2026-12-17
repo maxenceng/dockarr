@@ -1,0 +1,91 @@
+#!/bin/bash
+# Checks the health of the disks (SMART) and the free space where dockarr keeps its files.
+#   bin/check-disks             show the result
+#   bin/check-disks --alert     the same, and send an alert if something is wrong (what the daily run does)
+#   bin/check-disks --install   run it every day at 07:00 (user crontab)
+#   bin/check-disks --enable    turn SMART on, on the disks where it is off (a setting kept by each disk)
+# SMART needs access to the disks, so smartctl runs in a privileged container (see disks/Dockerfile).
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+if [ "${1:-}" = --install ]; then
+  log="$HOME/.local/state/dockarr-disks.log"
+  mkdir -p "$(dirname "$log")"
+  { crontab -l 2>/dev/null | grep -v '# dockarr-disks$' || true
+    echo "0 7 * * * '$ROOT/bin/check-disks' --alert > '$log' 2>&1 # dockarr-disks"; } | crontab -
+  info "installed: every day at 07:00, last run logged in $log"
+  exit 0
+fi
+need_env "$@"
+command -v jq > /dev/null || die "jq is missing. Install it with: sudo apt install jq"
+
+# Used space that triggers an alert, in percent.
+limit="${DISK_ALERT_PERCENT:-90}"
+# Counts that only go up on a failing disk. Already above 0 on an old disk: then only an increase is reported.
+state="$HOME/.local/state/dockarr-disks"
+mkdir -p "$(dirname "$state")"; touch "$state"
+problems=()
+
+echo "== Free space"
+for dir in / "$CONFIG" "${DATA:-}" "$(backups_dir)"; do
+  [ -n "$dir" ] && [ -d "$dir" ] && df -P "$dir" | tail -n 1
+done | sort -u | while read -r _ size used _ percent mount; do
+  printf '%-24s %4s used, %s GB free of %s GB\n' "$mount" "$percent" $((  (size - used) / 1048576 )) $(( size / 1048576 ))
+done
+while read -r percent mount; do
+  [ "${percent%\%}" -lt "$limit" ] || problems+=("$mount is ${percent} full")
+done < <(for dir in / "$CONFIG" "${DATA:-}" "$(backups_dir)"; do
+  [ -n "$dir" ] && [ -d "$dir" ] && df -P "$dir" | tail -n 1 | awk '{print $5, $6}'
+done | sort -u)
+
+echo; echo "== Disks"
+docker build -q -t dockarr-disks "$ROOT/disks" > /dev/null
+smartctl() { docker run --rm --privileged --network none dockarr-disks "$@"; }
+new_state=""
+while read -r device; do
+  # No -d: in a container, --scan calls SATA disks "scsi", which hides their SMART data. smartctl finds the type itself.
+  # -n standby: don't spin up a sleeping disk only to check it.
+  json="$(smartctl -j -n standby -H -A -i "$device" || true)"
+  name="$(jq -r '(.model_name // .scsi_model_name // "unknown model") + " " + ((.user_capacity.bytes // 0) / 1e9 | floor | tostring) + " GB"' <<< "$json")"
+  if jq -e '.power_mode.name // "" | test("STANDBY|SLEEP")' <<< "$json" > /dev/null; then
+    echo "$device  $name: asleep, checked next time"; continue
+  fi
+  if jq -e '.smart_support.available and (.smart_support.enabled | not)' <<< "$json" > /dev/null; then
+    if [ "${1:-}" = --enable ]; then
+      smartctl -s on "$device" > /dev/null && echo "$device  $name: SMART turned on, checked from now on"
+    else
+      echo "$device  $name: SMART is off, so the disk records nothing. Turn it on with: task disks -- --enable"
+      problems+=("$device ($name) has SMART turned off: run task disks -- --enable")
+    fi
+    continue
+  fi
+  if ! jq -e '.smart_status' <<< "$json" > /dev/null; then
+    echo "$device  $name: no SMART data (a USB adapter may hide it)"; continue
+  fi
+  passed="$(jq -r '.smart_status.passed' <<< "$json")"
+  # ATA: reallocated, pending and uncorrectable sectors. NVMe: media errors and the critical warning.
+  counts="$(jq -r '
+    [(.ata_smart_attributes.table // [])[] | select(.id == 5 or .id == 197 or .id == 198) | "\(.name)=\(.raw.value)"]
+    + (if .nvme_smart_health_information_log then
+        ["Media_Errors=\(.nvme_smart_health_information_log.media_errors)",
+         "Critical_Warning=\(.nvme_smart_health_information_log.critical_warning)"] else [] end)
+    | join(" ")' <<< "$json")"
+  hours="$(jq -r '.power_on_time.hours // "?"' <<< "$json")"
+  echo "$device  $name: $([ "$passed" = true ] && echo healthy || echo FAILING), ${hours} hours on, ${counts:-no counters}"
+  [ "$passed" = true ] || problems+=("$device ($name) reports that it is failing: copy its data elsewhere")
+  serial="$(jq -r '.serial_number // .device.name' <<< "$json")"
+  for count in $counts; do
+    key="$serial ${count%%=*}"; value="${count#*=}"
+    before="$(awk -v key="$key" '$1 " " $2 == key { print $3 }' "$state")"
+    if [ "$value" -gt "${before:-0}" ]; then problems+=("$device ($name): ${count%%=*} went from ${before:-0} to $value"); fi
+    new_state+="$key $value"$'\n'
+  done
+done < <(smartctl --scan | awk '$1 ~ /^\/dev\// { print $1 }')
+# Recorded after the check, so a problem is reported once, then again if it grows.
+if [ -n "$new_state" ]; then printf '%s' "$new_state" > "$state"; fi
+
+echo
+if [ ${#problems[@]} -eq 0 ]; then info "all good"; exit 0; fi
+printf 'PROBLEM: %s\n' "${problems[@]}"
+if [ "${1:-}" = --alert ]; then notify "Disk problem on $(hostname)" "$(printf '%s\n' "${problems[@]}")"; fi
+exit 1

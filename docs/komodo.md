@@ -40,6 +40,11 @@ After changing either setting, run `task komodo-setup` on the server:
 - For an app you removed, run `task <name>-down` first. `task komodo-setup` changes nothing while it still has containers,
   because removing a stack from Komodo also removes its containers. Its data stays in `$CONFIG`.
 
+## Alerts
+
+If this server runs [ntfy](services.md#ntfy), `task komodo-setup` sends Komodo's alerts there: a failed deployment, a server or
+Docker that doesn't answer, an app that stays unhealthy. Run it again after adding ntfy.
+
 ## Updating Komodo
 
 It doesn't update itself. When its version changes, run `task komodo-up`, then `task komodo-agent`. When only Tailscale or

@@ -6,7 +6,29 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
-## 3.7.2
+## 3.8.0
+
+**What changed.** Optional ntfy and Uptime Kuma apps, alerts on your phone, a daily disk check and a weekly cleanup. Until now
+nobody was told when a deployment, a backup or a disk failed.
+
+**What went well**
+- Each part was tried before the release, with test values. ntfy ran from its real Compose file, and refused access without the
+  token or the password. Komodo's alerter was tried in a separate Komodo, whose test alert reached ntfy. The cleanup was tried
+  in a separate Docker, the disk check on two computers.
+- The disk check found two real things: a server whose disks all had SMART turned off, and an SSD with reallocated sectors.
+
+**What went wrong**
+- The first ntfy trial passed for the wrong reason. The password hash was empty, so ntfy started without any login and
+  accepted everything. Caught by reading the results, then redone properly.
+- The disk check first found no SMART data on SATA disks: inside a container, smartctl lists them as SCSI. Fixed before the
+  release.
+- Komodo's ntfy alerter has no token setting, so the token is in its address. Anyone who can read Komodo's settings can see it.
+
+**To follow up**
+- Not tried on a real server before the release: alerts going through Tailscale, an Uptime Kuma alert reaching ntfy, the phone
+  app, and `task disks -- --enable`.
+- Uptime Kuma's checks are added by hand in its web page, so they aren't in this repo and must be set up on each server.
+
 
 **What changed.** Reports for 2.0.0 to 3.2.0, so every release since 2.0.0 has one. `task show` lists the names of
 the settings, because there was no easy way to find them.
@@ -20,6 +42,8 @@ the settings, because there was no easy way to find them.
 
 **To follow up**
 - The list in `task show` has no automated test. It was tried with encrypted settings, but not with a plain `.env`.
+- Found after the release: `task show | head` makes Task print "Failed to run task", because `head` stops reading early.
+  The names shown are right.
 
 ## 3.7.1
 

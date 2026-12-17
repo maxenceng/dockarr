@@ -72,6 +72,8 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `TUDUDI_ALLOWED_ORIGINS` | Tududi | Every address you open it with, separated by commas: `https://tasks.example.com,http://<server>:3002` |
 | `SPEEDTEST_APP_KEY` | Speedtest Tracker | Encrypts its data: `echo "base64:$(openssl rand -base64 32)"`. Keep the same one afterwards. |
 | `SPEEDTEST_ADMIN_EMAIL`, `SPEEDTEST_ADMIN_PASSWORD` | Speedtest Tracker | The first account, created at the first start |
+| `NTFY_TOKEN` | ntfy | The token alerts are sent with: `tk_` and 29 letters or digits ([how](services.md#ntfy)) |
+| `NTFY_PASSWORD_HASH` | ntfy | A bcrypt hash of the password of its `admin` account ([how](services.md#ntfy)) |
 
 ### Optional
 
@@ -86,6 +88,8 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `N8N_FFMPEG` | `false` | `true` adds ffmpeg to n8n, and lets workflows run commands ([details](services.md#n8n)). |
 | `TUDUDI_MCP` | `false` | `true` lets AI assistants use Tududi through MCP. |
 | `SPEEDTEST_SCHEDULE` | `6 */6 * * *` | When Speedtest Tracker runs a test, in cron format. |
+| `NTFY_UPSTREAM` | `https://ntfy.sh` | Wakes up the ntfy app on iPhones. Empty turns it off ([details](services.md#ntfy)). |
+| `DISK_ALERT_PERCENT` | `90` | How full a disk can get before `task disks` warns ([monitoring.md](monitoring.md#disks)). |
 | `LOG_LEVEL`, `LOG_HTML`, `CAPTCHA_SOLVER` | `info`, `false`, `none` | FlareSolverr's own settings. Not in `.env.example`. |
 
 Removing an app from `STACKS` doesn't stop it: also run `task <name>-down`. Its data stays in `$CONFIG`.
@@ -111,9 +115,9 @@ They fill in the Homepage dashboard. The `_HREF` values are the addresses the ti
 | `TRANSMISSION_HREF`, `TRANSMISSION_KEY` | Transmission's password, if it has one |
 | `SHELFMARK_HREF`, `STIRLING_HREF`, `CLOUD_BEAVER_HREF`, `FILEGATOR_HREF`, `VAULTWARDEN_HREF`, `N8N_HREF`, `QDRANT_HREF` | Address only |
 | `FRESHRSS_HREF`, `FRESHRSS_USERNAME`, `FRESHRSS_PASSWORD` | Your FreshRSS user, and the API password from its profile |
-| `TUDUDI_HREF` | Address only |
+| `TUDUDI_HREF`, `UPTIME_KUMA_HREF`, `NTFY_HREF` | Address only |
 | `SPEEDTEST_HREF`, `SPEEDTEST_KEY` | An API token, from Speedtest Tracker's settings. It also uses the address for its own links. |
-| `HOME_ASSISTANT_HREF`, `HOME_ASSISTANT_KEY` | A long-lived access token, from your Home Assistant profile. Also used to warn you when a backup fails. |
+| `HOME_ASSISTANT_HREF`, `HOME_ASSISTANT_KEY` | A long-lived access token, from your Home Assistant profile. Also used for the backup and disk alerts when there is no ntfy. |
 | `PIHOLE_HREF`, `PIHOLE_KEY` | Pi-hole's API password |
 | `MEALIE_HREF`, `MEALIE_KEY` | An API token, from your Mealie profile. Also used by `task mealie-ingredients`. |
 | `KOMODO_HREF`, `KOMODO_KEY`, `KOMODO_SECRET` | Printed by `bin/with-env install/komodo-setup.py homepage-key`. Without `KOMODO_HREF`, the tile is left out. |

@@ -12,7 +12,7 @@ Each app is a stack in `services/<name>/`. Start or update it with `task <name>-
   network can reach them, so give each one a password.
 - **Guard.** Apps whose upgrades are hard to undo have a `guard` container that checks and backs up their data before a new
   version starts ([upgrades.md](upgrades.md)). It shows as "Exited (0)" afterwards, which is normal.
-- **Optional apps.** `cloudflared`, `freshrss`, `tududi` and `speedtest-tracker` only run if you list them in
+- **Optional apps.** `cloudflared`, `freshrss`, `tududi`, `speedtest-tracker`, `ntfy` and `uptime-kuma` only run if you list them in
   [`STACKS`](setup.md#optional).
 - **Apps that call each other.** From an app behind a sidecar, reach the published ones with the server's address
   (`http://<server>:8989`), and the others with their Tailscale address.
@@ -34,6 +34,7 @@ Each app is a stack in `services/<name>/`. Start or update it with `task <name>-
 | `komodo` | `https://komodo.<tailnet>.ts.net` | no |
 | `mealie` | `https://mealie.<tailnet>.ts.net` | yes |
 | `n8n` | `https://n8n.<tailnet>.ts.net` | yes |
+| `ntfy` | `https://ntfy.<tailnet>.ts.net` | yes |
 | `pihole` | `https://pihole.<tailnet>.ts.net/admin/` | no |
 | `prowlarr` | `https://prowlarr.<tailnet>.ts.net` | yes |
 | `qdrant` | `https://qdrant.<tailnet>.ts.net` | yes |
@@ -43,6 +44,7 @@ Each app is a stack in `services/<name>/`. Start or update it with `task <name>-
 | `stirling` | `https://stirling.<tailnet>.ts.net` | yes |
 | `transmission` | `http://<server>:9091` | no |
 | `tududi` | `http://<server>:3002` | yes |
+| `uptime-kuma` | `https://uptime-kuma.<tailnet>.ts.net` | yes |
 | `vaultwarden` | `https://vaultwarden.<tailnet>.ts.net` | yes |
 
 ## Media
@@ -290,6 +292,38 @@ Turns text into vectors for Qdrant, with the small `BAAI/bge-small-en-v1.5` mode
 
 - **Data:** `$CONFIG/embeddings` (the downloaded model).
 - **Good to know:** it has no web page and no login. Changing the model means rebuilding what's stored in Qdrant.
+
+## Monitoring
+
+### ntfy
+
+Sends alerts to your phone. [Documentation](https://docs.ntfy.sh). Optional: add it to `STACKS`. What sends alerts to it is
+in [monitoring.md](monitoring.md).
+
+- **Data:** `$CONFIG/ntfy`.
+- **Settings:** before the first start, set `NTFY_TOKEN` and `NTFY_PASSWORD_HASH` ([setup.md](setup.md#for-some-apps)):
+  ```sh
+  echo "tk_$(openssl rand -hex 15 | cut -c1-29)"                                        # NTFY_TOKEN
+  docker run --rm -it binwiederhier/ntfy:v2.38.4 user hash                              # NTFY_PASSWORD_HASH, from a password you choose
+  ```
+  Nobody can read or send anything without that account or token. Changing them only takes `task ntfy-up`.
+- **On your phone:** install the ntfy app, add your server `https://ntfy.<tailnet>.ts.net` with the user `admin` and your
+  password, then subscribe to the topic `dockarr`. The phone has to be on your Tailscale network.
+- **Good to know:** on iPhones, ntfy.sh wakes the app up when an alert arrives. It only gets a message ID and a hash of the
+  topic, never the message. `NTFY_UPSTREAM=` (empty) turns that off, and iPhones then only see alerts when the app is open.
+  The scripts on the server reach ntfy at `http://127.0.0.1:2586`.
+
+### uptime-kuma
+
+Checks that the apps answer, and sends an alert when one doesn't. [Documentation](https://github.com/louislam/uptime-kuma/wiki).
+Optional: add it to `STACKS`.
+
+- **Data:** `$CONFIG/uptime-kuma`.
+- **First start:** open it straight away and create the account. Until then, anyone on your Tailscale network can.
+- **Alerts:** in Settings, Notifications, add an ntfy one: server `http://ntfy`, topic `dockarr`, access token `NTFY_TOKEN`
+  (`task show -- NTFY_TOKEN`). Tick "Default enabled" so new checks use it.
+- **Checks:** add one per app in its web page, with the same addresses Homepage uses: the Tailscale ones, such as
+  `https://jellyfin.<tailnet>.ts.net`, or `http://<server>:<port>`. They are kept in its database, not in this repo.
 
 ## Optional
 

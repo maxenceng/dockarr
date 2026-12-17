@@ -29,12 +29,7 @@ restic() {
 notify_failure() {
   local code=$?
   echo "BACKUP FAILED (line $1)" >&2
-  if [ -n "${HOME_ASSISTANT_HREF:-}" ] && [ -n "${HOME_ASSISTANT_KEY:-}" ]; then
-    # The token goes through stdin so it doesn't show in the process list.
-    curl -fsS -m 20 -o /dev/null -H @- -H 'Content-Type: application/json' \
-      -d '{"notification_id":"dockarr_backup","title":"Backup failed","message":"The nightly backup of the server failed. See ~/.local/state/dockarr-backup.log"}' \
-      "$HOME_ASSISTANT_HREF/api/services/persistent_notification/create" <<< "Authorization: Bearer $HOME_ASSISTANT_KEY" || true
-  fi
+  notify "Backup failed" "The nightly backup of $(hostname) failed. See ~/.local/state/dockarr-backup.log"
   exit "$code"
 }
 trap 'notify_failure $LINENO' ERR

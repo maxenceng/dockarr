@@ -1,0 +1,23 @@
+#!/bin/bash
+# Removes what Docker leaves behind: images no container uses and build cache, both older than a week.
+# Never touches containers, volumes or app data. Images labelled dockarr.keep (the backup's) are kept.
+#   bin/cleanup             now
+#   bin/cleanup --install   every Sunday at 05:00 (user crontab)
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+if [ "${1:-}" = --install ]; then
+  log="$HOME/.local/state/dockarr-cleanup.log"
+  mkdir -p "$(dirname "$log")"
+  { crontab -l 2>/dev/null | grep -v '# dockarr-cleanup$' || true
+    echo "0 5 * * 0 '$ROOT/bin/cleanup' > '$log' 2>&1 # dockarr-cleanup"; } | crontab -
+  info "installed: every Sunday at 05:00, last run logged in $log"
+  exit 0
+fi
+
+# A week, so the image of a version that was just replaced is still there for a while.
+age="${CLEANUP_AGE:-168h}"
+info "$(date '+%F %T') images"
+docker image prune --all --force --filter "until=$age" --filter 'label!=dockarr.keep' | tail -n 1
+info "build cache"
+docker builder prune --all --force --filter "until=$age" | tail -n 1

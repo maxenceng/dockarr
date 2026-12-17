@@ -43,6 +43,8 @@
 | `bin/pre-deploy` | The check before an update. Also run by Komodo. |
 | `bin/rollback` | Puts back the data from before an upgrade |
 | `bin/backup`, `bin/restore` | Nightly backups |
+| `bin/check-disks` | Checks the disks and the free space, for `task disks` |
+| `bin/cleanup` | Removes unused Docker images and build cache |
 | `bin/mealie-ingredients` | Runs the ingredients script in Mealie, or every night |
 | `bin/pull-env` | Updates the private settings repo. Run by Komodo. |
 | `bin/roll-key` | Replaces the encryption key of one machine |
@@ -64,6 +66,7 @@
 |---|---|
 | `backup/Dockerfile` | restic with SQLite |
 | `backup/snapshot.sh` | Copies the SQLite databases while the apps run |
+| `disks/Dockerfile` | smartctl, for the disk check |
 
 ### `config/`: generated configuration
 
@@ -100,7 +103,7 @@
 | `.github/pull_request_template.md` | What a new pull request's description starts with |
 | `.github/release.sh` | Publishes the newest version in `CHANGELOG.md` |
 | `.claude/skills/review-upgrades/SKILL.md` | The `/review-upgrades` command for Claude Code |
-| `docs/setup.md`, `docs/services.md`, `docs/commands.md`, `docs/upgrades.md`, `docs/backups.md`, `docs/secrets.md`, `docs/komodo.md`, `docs/repository.md` | This documentation |
+| `docs/setup.md`, `docs/services.md`, `docs/commands.md`, `docs/upgrades.md`, `docs/backups.md`, `docs/secrets.md`, `docs/komodo.md`, `docs/monitoring.md`, `docs/repository.md` | This documentation |
 | `docs/releases.md` | How each release went |
 
 ## Adding an app

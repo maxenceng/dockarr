@@ -1,0 +1,63 @@
+# Source: https://docs.ntfy.sh/install/#docker and https://docs.ntfy.sh/config/
+# Sends dockarr's alerts to your phone (ntfy app), from Komodo, Uptime Kuma and the backup and disk checks.
+# Private: nothing can be read or sent without the account or the token below.
+
+services:
+  tailscale:
+    extends:
+      file: ../../common/tailscale.yml
+      service: tailscale
+    container_name: tailscale-ntfy
+    hostname: ntfy
+    # For the scripts on this host (bin/lib.sh), so alerts don't depend on Tailscale's DNS.
+    ports:
+      - "127.0.0.1:2586:80"
+    volumes:
+      - ./config:/config
+      - ${CONFIG}/ts/state/ntfy:/var/lib/tailscale
+  ntfy:
+    image: &ntfy binwiederhier/ntfy:v2.38.4
+    command: serve
+    init: true
+    network_mode: service:tailscale
+    container_name: ntfy
+    environment:
+      - TZ=${TZ:?TZ is not set (see .env)}
+      - NTFY_BASE_URL=https://ntfy.${TS_DOMAIN:?TS_DOMAIN is not set (see .env)}
+      - NTFY_BEHIND_PROXY=true
+      - NTFY_CACHE_FILE=/var/cache/ntfy/cache.db
+      # Long enough for a phone that was off for a weekend.
+      - NTFY_CACHE_DURATION=72h
+      - NTFY_AUTH_FILE=/var/lib/ntfy/user.db
+      - NTFY_AUTH_DEFAULT_ACCESS=deny-all
+      - NTFY_ENABLE_LOGIN=true
+      # The account for the phone app and the web page. Its password is a bcrypt hash (see docs/services.md#ntfy).
+      - NTFY_AUTH_USERS=admin:${NTFY_PASSWORD_HASH:?NTFY_PASSWORD_HASH is not set (see .env)}:admin
+      # The token that dockarr sends alerts with.
+      - NTFY_AUTH_TOKENS=admin:${NTFY_TOKEN:?NTFY_TOKEN is not set (see .env)}:dockarr
+      # Only for iPhones: ntfy.sh wakes the app up. It gets a message ID and a hash of the topic, not the message.
+      - NTFY_UPSTREAM_BASE_URL=${NTFY_UPSTREAM:-https://ntfy.sh}
+    volumes:
+      - ${CONFIG}/ntfy/lib:/var/lib/ntfy
+      - ${CONFIG}/ntfy/cache:/var/cache/ntfy
+    depends_on:
+      guard:
+        condition: service_completed_successfully
+      tailscale:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1" ]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: ntfy
+      IMAGE: *ntfy
+    volumes:
+      - ${CONFIG}/ntfy:/data

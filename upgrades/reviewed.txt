@@ -6,6 +6,7 @@
 #
 # image                                              scope  reviewed
 alpine                                               major  3
+binwiederhier/ntfy                                   major  2
 chrisvel/tududi                                      major  1
 cloudflare/cloudflared                               major  2026
 dbeaver/cloudbeaver                                  major  26
@@ -30,6 +31,7 @@ linuxserver/radarr                                   major  7
 linuxserver/sonarr                                   major  4
 linuxserver/speedtest-tracker                        major  1
 linuxserver/transmission                             major  4
+louislam/uptime-kuma                                 major  2
 mongo                                                minor  8.3
 mwader/static-ffmpeg                                 major  9
 n8nio/n8n                                            major  3

@@ -156,6 +156,16 @@
           version: 2
           key: "SPEEDTEST_KEY"
           bitratePrecision: 1
+    - Uptime Kuma: # stack uptime-kuma
+        icon: uptime-kuma.svg
+        href: UPTIME_KUMA_HREF
+        description: App Monitoring
+        siteMonitor: UPTIME_KUMA_HREF
+    - ntfy: # stack ntfy
+        icon: ntfy.svg
+        href: NTFY_HREF
+        description: Alerts
+        siteMonitor: NTFY_HREF
     # only with KOMODO_HREF
     - Komodo:
         icon: komodo.svg
