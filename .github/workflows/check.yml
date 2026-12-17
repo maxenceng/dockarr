@@ -16,6 +16,9 @@ jobs:
       - name: Shell scripts
         if: always()
         run: shellcheck -x bin/lib.sh bin/* upgrades/check-reviewed upgrades/*.sh upgrades/apps/*.sh backup/*.sh install/*.sh config/*.sh tests/*.sh .github/*.sh
+      - name: Documentation
+        if: always()
+        run: bash tests/docs.sh
       - name: Stacks and guard containers
         if: always()
         run: bash tests/guard.sh

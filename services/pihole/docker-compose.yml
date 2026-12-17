@@ -1,7 +1,3 @@
-# /etc/systemd/resolved.conf -> DNSStubListener=no
-# systemctl restart systemd-resolved
-# netstat -tuln | grep :53 -> Nothing
-
 # Source: https://github.com/2Tiny2Scale/ScaleTail/blob/main/services/pihole/docker-compose.yml
 
 services:

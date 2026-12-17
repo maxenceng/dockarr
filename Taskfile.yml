@@ -23,7 +23,7 @@ tasks:
     dir: install
     cmds:
       - bash docker.sh
-      - bash tailscale.sh
+      - curl -fsSL https://tailscale.com/install.sh | sh
       - docker network inspect dockarr >/dev/null 2>&1 || docker network create dockarr
 
   setup-config:
@@ -46,11 +46,6 @@ tasks:
       SERVICE: '{{index .MATCH 0}}'
     dir: 'services/{{.SERVICE}}'
     cmd: ../../bin/with-env docker compose down
-
-  close-docker-api:
-    desc: 'Close the old unauthenticated Docker API on port 2375 without restarting containers (add -- --check to only report)'
-    interactive: true
-    cmd: sudo bash install/close-docker-api.sh {{.CLI_ARGS}}
 
   backup:
     desc: 'Back up the app data now (add -- --install to run it every night, -- --list to list the backups)'
@@ -89,9 +84,10 @@ tasks:
     cmd: bin/with-env install/komodo-setup.py setup
 
   test:
-    desc: Check the stacks, the reviewed versions and the guard containers (needs Docker)
+    desc: Check the stacks, the reviewed versions, the docs and the guard containers (needs Docker)
     cmds:
       - upgrades/check-reviewed
+      - bash tests/docs.sh
       - bash tests/guard.sh
 
   start:

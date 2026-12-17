@@ -28,7 +28,8 @@ review is deployed to a live server automatically after the merge, so an uncheck
    - compose changes (settings, volumes, healthcheck);
    - `upgrades/apps/<app>.sh`: `check()` refuses (`die`) or warns, `migrate()` changes `/data` after the backup. It runs
      as root in Alpine with no network, so give the files it creates the app's owner. It must be safe to run again after
-     a failure. Keep older upgrade paths: another server may still be on an old version;
+     a failure. Keep older upgrade paths until the user
+     confirms that every server is past them;
    - a stateful app without a guard whose upgrade can't be undone gets one (copy the block from `services/mealie`);
    - for Komodo: version and checksum in `install/komodo-agent.sh`.
 5. Raise the app's line in `upgrades/reviewed.txt` **last**, only to the release line you read the notes for.

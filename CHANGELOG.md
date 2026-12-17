@@ -6,6 +6,31 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.2.0 - 2026-12-17
+
+### Before updating
+
+- Only if your server is still on a version before 2.0.0: update to 3.1.0 first (`git checkout v3.1.0`), run
+  `task close-docker-api`, update your apps, then come back with `git checkout master`. This version no longer has the checks
+  for older n8n, Jellyfin and Home Assistant upgrades, nor the command that closes Docker's old open port (2375).
+- Otherwise, there is nothing to do.
+
+### Added
+
+- Documentation for everything, in `docs/`: setup and every setting, every app, every command, upgrades, backups, encrypted
+  secrets, Komodo, and every file of the repo.
+
+### Fixed
+
+- Home Assistant no longer starts in recovery mode on a new server. `task setup-config` now creates the files its
+  configuration needs.
+
+### Removed
+
+- `task close-docker-api`, which is only needed once.
+- The upgrade checks for n8n before 2.0, Jellyfin before 12 and Home Assistant before 2026.11.
+- `TS_CLIENT` in `.env.example`, and a Stirling-PDF setting. Nothing used them.
+
 ## 3.1.0 - 2026-12-16
 
 ### Added

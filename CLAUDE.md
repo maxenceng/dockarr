@@ -6,7 +6,8 @@ Docker Compose homelab, see README.md. This repo is public: never commit hostnam
 - Image updates and breaking changes are your job: use the `review-upgrades` skill, never raise `upgrades/reviewed.txt` without it.
 - A push to master is deployed to the live server by Komodo within 15 minutes.
 - Other servers use this repo with plain `.env` files and without Komodo. Keep both optional.
-- Check changes with `bash tests/guard.sh` and shellcheck.
+- Everything is documented in `docs/`. Update it in the same commit as the change.
+- Check changes with `bash tests/guard.sh`, `bash tests/docs.sh` and shellcheck.
 
 ## Changelog and releases
 

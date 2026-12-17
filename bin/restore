@@ -25,4 +25,4 @@ docker run --rm --network none -e RESTIC_PASSWORD -e RESTIC_REPOSITORY=/repo -e 
     rmdir /target/.dumps 2>/dev/null || true' _ "$name" "$snapshot"
 info "restored to $target"
 echo "To use it: stop the app, move $CONFIG/$name away, move this directory there, and start the app."
-echo "Grimmory and Komodo databases are dumps, in .dumps/ (see README)."
+echo "Grimmory and Komodo databases are dumps, in .dumps/ (see docs/backups.md)."

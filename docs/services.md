@@ -1,0 +1,225 @@
+# Services
+
+Each app is a stack in `services/<name>/`. Start or update it with `task <name>-up`, stop it with `task <name>-down`.
+
+## How a stack works
+
+- **Tailscale sidecar.** Most stacks have a `tailscale` container, and the app shares its network. It serves the app over
+  HTTPS at `https://<name>.<tailnet>.ts.net`, as described in `services/<name>/config/serve.json`. Only your own Tailscale
+  network can reach it. Its identity is kept in `$CONFIG/ts/state/<name>`.
+- **Published ports.** `servarr`, `transmission`, `file-gator` and `cloudbeaver` have no sidecar. Anyone on your local
+  network can reach them, so give each one a password.
+- **Guard.** Apps whose upgrades are hard to undo have a `guard` container that checks and backs up their data before a new
+  version starts ([upgrades.md](upgrades.md)). It shows as "Exited (0)" afterwards, which is normal.
+- **Apps that call each other.** From an app behind a sidecar, reach the published ones with the server's address
+  (`http://<server>:8989`), and the others with their Tailscale address.
+
+## Addresses
+
+| Stack | Address | Guard |
+|---|---|---|
+| `cloudbeaver` | `http://<server>:8978` | yes |
+| `embeddings` | `https://embeddings.<tailnet>.ts.net` | no |
+| `file-gator` | `http://<server>:8080` | no |
+| `grimmory` | `https://grimmory.<tailnet>.ts.net` | yes |
+| `home-assistant` | `https://home-assistant.<tailnet>.ts.net` | yes |
+| `homepage` | `https://homepage.<tailnet>.ts.net` | no |
+| `jellyfin` | `https://jellyfin.<tailnet>.ts.net` | yes |
+| `jellyseerr` | `https://jellyseerr.<tailnet>.ts.net` | yes |
+| `komodo` | `https://komodo.<tailnet>.ts.net` | no |
+| `mealie` | `https://mealie.<tailnet>.ts.net` | yes |
+| `n8n` | `https://n8n.<tailnet>.ts.net` | yes |
+| `pihole` | `https://pihole.<tailnet>.ts.net/admin/` | no |
+| `prowlarr` | `https://prowlarr.<tailnet>.ts.net` | yes |
+| `qdrant` | `https://qdrant.<tailnet>.ts.net` | yes |
+| `servarr` | `http://<server>:` + the ports [below](#servarr) | yes, except Jackett and FlareSolverr |
+| `shelfmark` | `https://shelfmark.<tailnet>.ts.net` | no |
+| `stirling` | `https://stirling.<tailnet>.ts.net` | yes |
+| `transmission` | `http://<server>:9091` | no |
+| `vaultwarden` | `https://vaultwarden.<tailnet>.ts.net` | yes |
+
+## Media
+
+### jellyfin
+
+Plays your films and series. [Documentation](https://jellyfin.org/docs/)
+
+- **Data:** `$CONFIG/jellyfin`. Reads `movies`, `tv`, `movies-anime` and `tv-anime` from `$DATA`.
+- **First start:** create the admin account, then add a library for each of `/movies`, `/tv`, `/movies-anime` and `/tv-anime`.
+- **Good to know:** the two `JELLYFIN_FFmpeg__` settings make it analyse more of each file, so it finds all the tracks.
+
+### jellyseerr
+
+Seerr (formerly Jellyseerr): request films and series, which it sends to Radarr and Sonarr.
+[Documentation](https://docs.seerr.dev/)
+
+- **Data:** `$CONFIG/jellyseerr`.
+- **First start:** log in with Jellyfin, then add Sonarr and Radarr with the server's address and their API keys.
+
+### servarr
+
+Finds, downloads and sorts films and series. All in one stack, on the host's ports:
+
+| App | Port | What it does | Data in `$CONFIG` |
+|---|---|---|---|
+| Sonarr | 8989 | Series, in `$DATA/tv` | `sonarr` |
+| Sonarr (anime) | 9989 | Anime series, in `$DATA/tv-anime` | `sonarr-anime` |
+| Radarr | 7878 | Films, in `$DATA/movies` | `radarr` |
+| Radarr (anime) | 8878 | Anime films, in `$DATA/movies-anime` | `radarr-anime` |
+| Prowlarr | 9696 | Manages the torrent sites for the others | `prowlarr` |
+| Jackett | 9117 | Alternative to Prowlarr | `jackett` |
+| FlareSolverr | 8191 | Gets past Cloudflare checks on torrent sites | none |
+| Bazarr | 6767 | Subtitles for `$DATA/movies` and `$DATA/tv` | `bazarr` |
+
+[Documentation of the \*arr apps](https://wiki.servarr.com/) and of [Bazarr](https://wiki.bazarr.media/)
+
+- **First start:** set a login in each app. Add Transmission as download client in Sonarr and Radarr (server's address,
+  port 9091). Add your sites in Prowlarr, then Sonarr and Radarr under its applications. In Prowlarr, add FlareSolverr as
+  a proxy for the sites that need it. Connect Bazarr to one Sonarr and one Radarr.
+- **Good to know:** downloads are at `/downloads` in both Transmission and these apps, so no path mapping is needed.
+- **Permissions:** `PUID` and `PGID` aren't set here, so these apps write files as user 911. The media and download
+  directories must be writable by that user.
+- **Prowlarr elsewhere:** with `PROWLARR_STACK=prowlarr`, it runs as the [`prowlarr`](#prowlarr) stack instead.
+
+### prowlarr
+
+The same Prowlarr, with the same data in `$CONFIG/prowlarr`, but behind Tailscale instead of on port 9696. Only used with
+`PROWLARR_STACK=prowlarr`. When changing that setting on a running server, first run `task servarr-down`, then change it,
+then run `task servarr-up` and `task prowlarr-up`.
+
+### transmission
+
+Downloads torrents, only through the VPN. [Transmission](https://transmissionbt.com/) uses the network of
+[Gluetun](https://github.com/qdm12/gluetun-wiki), so it has no connection when the VPN is down.
+
+- **Data:** `$CONFIG/transmission` and `$CONFIG/gluetun`. Downloads go to `$DOWNLOADS`.
+- **Settings:** the `GLUETUN_` ones ([setup.md](setup.md#for-some-apps)).
+- **Ports:** 9091 (web page) and 51413 (torrents). 8888 and 8388 are for Gluetun's proxies, which are off by default.
+
+## Books
+
+### grimmory
+
+Library and reader for ebooks and comics. [Documentation](https://github.com/grimmory-tools/grimmory)
+
+- **Data:** `$CONFIG/grimmory`, and its MariaDB database in `$CONFIG/grimmory-mariadb`. Books are in `$DATA/books`.
+- **First start:** create the admin account and a library for `/books`. Anything put in `$DATA/bookdrop` is offered for import.
+- **Good to know:** the database has a fixed address (`10.250.0.10`), because Docker's names don't resolve behind the
+  sidecar. If `10.250.0.0/24` is already used on your network, change both in the Compose file.
+
+### shelfmark
+
+Searches for books and downloads them. [Documentation](https://github.com/calibrain/shelfmark)
+
+- **Data:** `$CONFIG/shelfmark`. Finished books go to `$DATA/bookdrop`, where Grimmory picks them up.
+- **First start:** add Prowlarr and Transmission as sources, with the server's address.
+
+## Home
+
+### home-assistant
+
+Home automation. [Documentation](https://www.home-assistant.io/docs/)
+
+- **Data:** `$CONFIG/home-assistant`.
+- **First start:** create the account, then add your devices.
+- **Good to know:** `configuration.yaml` comes from `config/home-assistant/` and is overwritten by `task setup-config`. It
+  trusts the sidecar as a proxy, without which the HTTPS address doesn't work. The container isn't on the host's network, so
+  devices that rely on automatic discovery may have to be added by address.
+
+### mealie
+
+Recipes, meal plans and shopping lists. [Documentation](https://docs.mealie.io/)
+
+- **Data:** `$CONFIG/mealie`.
+- **First start:** log in with the default account from Mealie's documentation and change its password. Nobody can sign up
+  alone (`ALLOW_SIGNUP` is off): invite people from the app.
+
+### homepage
+
+Dashboard with all the apps. [Documentation](https://gethomepage.dev/)
+
+- **Data:** `$CONFIG/homepage`, generated from `config/homepage/` and `.homepage.env` by `task setup-config`. Images are in
+  `$CONFIG/images`.
+- **Good to know:** it only shows the apps in `STACKS`. It can read the Docker socket, which gives it wide access to the
+  server: don't expose it outside Tailscale.
+
+## Tools
+
+### stirling
+
+Stirling-PDF: merges, splits, converts and edits PDF files. [Documentation](https://docs.stirlingpdf.com/)
+
+- **Data:** `$CONFIG/stirling` (settings only).
+- **Good to know:** it has no login (`DOCKER_ENABLE_SECURITY` is off).
+
+### file-gator
+
+FileGator: web file manager for `$DOWNLOADS`. [Documentation](https://docs.filegator.io/)
+
+- **First start:** log in as `admin` with password `admin123`, and **change it immediately**: the port is open to your whole
+  network.
+- **Good to know:** its accounts are in an unnamed Docker volume, not in `$CONFIG`. `task file-gator-down` followed by
+  `task file-gator-up` brings back the default password, and the nightly backup doesn't include them.
+
+### n8n
+
+Automates tasks between apps. [Documentation](https://docs.n8n.io/)
+
+- **Data:** `$CONFIG/n8n`. The `config` file in it has the key that encrypts your saved credentials: without it they're lost.
+- **First start:** create the owner account.
+
+### cloudbeaver
+
+Database manager in the browser. [Documentation](https://dbeaver.com/docs/cloudbeaver/)
+
+- **Data:** `$CONFIG/cloudbeaver`.
+- **First start:** create the administrator in the setup page, before anyone else on your network does.
+- **Good to know:** all of `$CONFIG` is available at `/db`, to open the apps' SQLite databases. Its administrators can
+  therefore read and change every app's data.
+
+### vaultwarden
+
+Password manager that works with the Bitwarden apps. [Documentation](https://github.com/dani-garcia/vaultwarden/wiki)
+
+- **Data:** `$CONFIG/vaultwarden`.
+- **First start:** create your account, and set the server address in the Bitwarden apps.
+- **Good to know:** anyone on your tailnet can create an account. Set `SIGNUPS_ALLOWED` to `"false"` in the Compose file
+  once everyone has one.
+
+## Network
+
+### pihole
+
+Blocks ads by answering DNS requests. [Documentation](https://docs.pi-hole.net/)
+
+- **Data:** `$CONFIG/etc-pihole` and `$CONFIG/etc-dnsmasq.d`.
+- **First start:** set a password with `docker exec -it pihole pihole setpassword`. Then add its Tailscale address as a
+  nameserver in Tailscale's DNS page.
+- **Good to know:** it only answers on Tailscale, not on your local network. It starts first, because the other sidecars may
+  use it as DNS. It waits for its own sidecar to *start*, not to be *healthy*: Tailscale reports unhealthy while its DNS
+  server is down, so waiting would block both.
+
+## AI
+
+### qdrant
+
+Vector database, for searching text by meaning. [Documentation](https://qdrant.tech/documentation/)
+
+- **Data:** `$CONFIG/qdrant`.
+- **Settings:** `QDRANT_API_KEY`, needed for every request. The web interface is at `/dashboard`.
+
+### embeddings
+
+Turns text into vectors for Qdrant, with the small `BAAI/bge-small-en-v1.5` model on the processor.
+[Documentation](https://huggingface.co/docs/text-embeddings-inference)
+
+- **Data:** `$CONFIG/embeddings` (the downloaded model).
+- **Good to know:** it has no web page and no login. Changing the model means rebuilding what's stored in Qdrant.
+
+## Optional
+
+### komodo
+
+Deploys the other stacks from git. It isn't part of `task start`. See [komodo.md](komodo.md).
+
+- **Data:** `$CONFIG/komodo`: its MongoDB database, and the key that encrypts the secrets in it.

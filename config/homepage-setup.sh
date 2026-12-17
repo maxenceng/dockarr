@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies the Homepage config into $CONFIG/homepage and fills in every placeholder
-# listed in .homepage.env.example with its value from the environment (Task loads .homepage.env).
+# listed in .homepage.env.example with its value from the environment (run it through bin/with-env).
 set -euo pipefail
 
 : "${CONFIG:?CONFIG is not set (see .env)}"
