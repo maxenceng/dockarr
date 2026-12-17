@@ -20,6 +20,8 @@
 |---|---|
 | `services/<name>/docker-compose.yml` | One stack per app ([services.md](services.md)) |
 | `services/<name>/config/serve.json` | What its Tailscale sidecar serves over HTTPS |
+| `services/n8n/Dockerfile` | What `N8N_FFMPEG=true` adds to n8n |
+| `services/mealie/scripts/mealie_ingredients.py` | The script behind `task mealie-ingredients`, in French |
 
 ### `common/`: shared containers
 
@@ -38,6 +40,7 @@
 | `bin/pre-deploy` | The check before an update. Also run by Komodo. |
 | `bin/rollback` | Puts back the data from before an upgrade |
 | `bin/backup`, `bin/restore` | Nightly backups |
+| `bin/mealie-ingredients` | Runs the ingredients script in Mealie, or every night |
 | `bin/pull-env` | Updates the private settings repo. Run by Komodo. |
 | `bin/roll-key` | Replaces the encryption key of one machine |
 | `bin/lib.sh` | Functions shared by these scripts |

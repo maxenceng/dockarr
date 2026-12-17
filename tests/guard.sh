@@ -9,7 +9,7 @@ export TS_AUTHKEY=x TS_DOMAIN=example.ts.net QDRANT_API_KEY=x GRIMMORY_DB_PASSWO
 export GLUETUN_PROVIDER=x GLUETUN_TYPE=x GLUETUN_USER=x GLUETUN_PASSWORD=x GLUETUN_COUNTRIES=x
 export CLOUDFLARED_TOKEN=x TUDUDI_SESSION_SECRET=x TUDUDI_USER_EMAIL=x TUDUDI_USER_PASSWORD=x TUDUDI_ALLOWED_ORIGINS=x
 export SPEEDTEST_APP_KEY=x SPEEDTEST_ADMIN_EMAIL=x SPEEDTEST_ADMIN_PASSWORD=x
-export KOMODO_DB_PASSWORD=x KOMODO_JWT_SECRET=x KOMODO_ADMIN_PASSWORD=x COMPOSE_PROFILES=prowlarr DOCKARR_ENV_LOADED=1
+export KOMODO_DB_PASSWORD=x KOMODO_JWT_SECRET=x KOMODO_ADMIN_PASSWORD=x COMPOSE_PROFILES=prowlarr,n8n DOCKARR_ENV_LOADED=1
 failures=0
 pass() { echo "ok    $*"; }
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
@@ -33,6 +33,16 @@ for file in "$root"/services/*/docker-compose.yml; do
     fail "$name isn't defined correctly in $definition"
   fi
 done
+
+# Settings that choose between two services of a stack.
+runs() { env -u COMPOSE_PROFILES "$@" "$root/bin/with-env" docker compose -f "$root/services/$stack/docker-compose.yml" config --services | grep -E "^$stack|^prowlarr" | sort | paste -sd' '; }
+both() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1: expected '$3', got '$2'"; fi; }
+stack=n8n
+both "n8n is the official image by default" "$(runs N8N_FFMPEG=)" "n8n"
+both "N8N_FFMPEG=true runs the one with ffmpeg" "$(runs N8N_FFMPEG=true)" "n8n-ffmpeg"
+stack=servarr
+both "Prowlarr runs in servarr by default" "$(runs PROWLARR_STACK=)" "prowlarr"
+both "PROWLARR_STACK=prowlarr takes it out" "$(runs PROWLARR_STACK=prowlarr)" ""
 
 # A copy of the repo with one fake stack, whose "app" images are Alpine releases.
 mkdir -p "$tmp/repo/services/fake" "$CONFIG/fake"

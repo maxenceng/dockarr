@@ -10,6 +10,7 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 | `task <name>-up` | Starts or updates one app, for example `task jellyfin-up`. Works for apps that aren't in `STACKS` too. |
 | `task <name>-down` | Stops one app and removes its containers. Its data stays in `$CONFIG` (except [FileGator's accounts](services.md#file-gator)). |
 | `task teardown` | Does that for every app that has containers, except Komodo. |
+| `task mealie-ingredients -- <command>` | Sorts and splits French ingredients in Mealie ([services.md](services.md#mealie)). |
 | `task rollback -- <app>` | Puts back the data an app had before its last upgrade ([upgrades.md](upgrades.md#going-back)). |
 
 ## Server

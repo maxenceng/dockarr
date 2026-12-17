@@ -1,3 +1,26 @@
+# bin/with-env starts one of the two services: n8n, or n8n-ffmpeg with N8N_FFMPEG=true. They are the same app with the
+# same data; the second one is built here from the same version, with what services/n8n/Dockerfile adds.
+
+x-n8n: &app
+  network_mode: service:tailscale
+  container_name: n8n
+  environment:
+    - TZ=${TZ:?TZ is not set (see .env)}
+    # Time zone of the workflows that don't set their own. Without it, n8n uses New York's.
+    - GENERIC_TIMEZONE=${TZ}
+    - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    - N8N_SECURE_COOKIE=false
+    - WEBHOOK_URL=https://n8n.${TS_DOMAIN}
+    - N8N_EDITOR_BASE_URL=https://n8n.${TS_DOMAIN}
+  volumes:
+    - ${CONFIG}/n8n:/home/node/.n8n
+  depends_on:
+    guard:
+      condition: service_completed_successfully
+    tailscale:
+      condition: service_healthy
+  restart: always
+
 services:
   tailscale:
     extends:
@@ -9,23 +32,18 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/n8n:/var/lib/tailscale
   n8n:
+    <<: *app
     image: &n8n n8nio/n8n:3.6.4
-    network_mode: service:tailscale
-    container_name: n8n
-    environment:
-      - TZ=${TZ:?TZ is not set (see .env)}
-      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
-      - N8N_SECURE_COOKIE=false
-      - WEBHOOK_URL=https://n8n.${TS_DOMAIN}
-      - N8N_EDITOR_BASE_URL=https://n8n.${TS_DOMAIN}
-    volumes:
-      - ${CONFIG}/n8n:/home/node/.n8n
-    depends_on:
-      guard:
-        condition: service_completed_successfully
-      tailscale:
-        condition: service_healthy
-    restart: always
+    profiles: [ n8n ]
+  n8n-ffmpeg:
+    <<: *app
+    build:
+      context: .
+      args:
+        N8N_IMAGE: *n8n
+    # Rebuilt at each deployment, so it follows the version above. Nothing happens if nothing changed.
+    pull_policy: build
+    profiles: [ n8n-ffmpeg ]
   guard:
     extends:
       file: ../../common/guard.yml

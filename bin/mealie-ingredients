@@ -1,0 +1,19 @@
+#!/bin/bash
+# Sorts Mealie's ingredients by supermarket aisle and splits them into quantity, unit and food. For recipes in French.
+#   bin/mealie-ingredients <command> [--essai]   see services/mealie/scripts/mealie_ingredients.py; --essai changes nothing
+#   bin/mealie-ingredients --install             process new recipes every night at 03:00 (user crontab)
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+if [ "${1:-}" = --install ]; then
+  log="$HOME/.local/state/dockarr-mealie.log"
+  mkdir -p "$(dirname "$log")"
+  { crontab -l 2>/dev/null | grep -v '# dockarr-mealie$' || true
+    echo "0 3 * * * '$ROOT/bin/mealie-ingredients' decouper --tout > '$log' 2>&1 # dockarr-mealie"; } | crontab -
+  info "installed: every night at 03:00, last run logged in $log"
+  exit 0
+fi
+need_env "$@"
+[ -n "${MEALIE_KEY:-}" ] || die "MEALIE_KEY is not set: create an API token in your Mealie profile (see docs/setup.md)"
+running mealie || die "mealie is not running"
+MEALIE_TOKEN="$MEALIE_KEY" docker exec -i -e MEALIE_TOKEN mealie python - "$@" < "$ROOT/services/mealie/scripts/mealie_ingredients.py"

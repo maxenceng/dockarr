@@ -11,6 +11,7 @@ failed=0
 images="$(find "$@" -type f \( -name '*.yml' -o -name Dockerfile \) -exec \
   sed -nE 's/^[[:space:]]*image:[[:space:]]*(&[^[:space:]]+[[:space:]]+)?([^*[:space:]][^[:space:]]*).*/\2/p; s/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' {} + | sort -u)"
 for image in $images; do
+  case "$image" in '$'*) continue ;; esac   # a build argument, checked where it is set
   reviewed "$image" upgrades/reviewed.txt || failed=1
 done
 exit $failed

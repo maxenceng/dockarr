@@ -81,6 +81,7 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `BACKUPS` | `$CONFIG/backups` | Where backups go, ideally on another disk. |
 | `RESTIC_PASSWORD` | none | Encrypts the nightly backups, which need it. **Without this password they can't be read**, so keep a copy elsewhere. |
 | `KOMODO_DB_PASSWORD`, `KOMODO_JWT_SECRET`, `KOMODO_ADMIN_PASSWORD` | none | Only for [Komodo](komodo.md). |
+| `N8N_FFMPEG` | `false` | `true` adds ffmpeg to n8n, and lets workflows run commands ([details](services.md#n8n)). |
 | `TUDUDI_MCP` | `false` | `true` lets AI assistants use Tududi through MCP. |
 | `SPEEDTEST_SCHEDULE` | `6 */6 * * *` | When Speedtest Tracker runs a test, in cron format. |
 | `LOG_LEVEL`, `LOG_HTML`, `CAPTCHA_SOLVER` | `info`, `false`, `none` | FlareSolverr's own settings. Not in `.env.example`. |
@@ -112,7 +113,7 @@ They fill in the Homepage dashboard. The `_HREF` values are the addresses the ti
 | `SPEEDTEST_HREF`, `SPEEDTEST_KEY` | An API token, from Speedtest Tracker's settings. It also uses the address for its own links. |
 | `HOME_ASSISTANT_HREF`, `HOME_ASSISTANT_KEY` | A long-lived access token, from your Home Assistant profile. Also used to warn you when a backup fails. |
 | `PIHOLE_HREF`, `PIHOLE_KEY` | Pi-hole's API password |
-| `MEALIE_HREF`, `MEALIE_KEY` | An API token, from your Mealie profile |
+| `MEALIE_HREF`, `MEALIE_KEY` | An API token, from your Mealie profile. Also used by `task mealie-ingredients`. |
 | `KOMODO_HREF`, `KOMODO_KEY`, `KOMODO_SECRET` | Printed by `bin/with-env install/komodo-setup.py homepage-key`. Without `KOMODO_HREF`, the tile is left out. |
 
 Both files can be replaced by a private repo with encrypted secrets: see [secrets.md](secrets.md).

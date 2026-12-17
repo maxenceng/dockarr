@@ -55,6 +55,10 @@ tasks:
     desc: 'Extract an app directory from a backup, next to the live data (task restore -- vaultwarden)'
     cmd: bin/restore {{.CLI_ARGS}}
 
+  mealie-ingredients:
+    desc: 'Sort French ingredients in Mealie (task mealie-ingredients -- decouper --tout --essai, or -- --install for every night)'
+    cmd: bin/mealie-ingredients {{.CLI_ARGS}}
+
   rollback:
     desc: 'Put back the data an app had before its last upgrade (task rollback -- jellyfin)'
     interactive: true

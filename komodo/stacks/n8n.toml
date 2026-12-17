@@ -11,5 +11,6 @@ compose_cmd_wrapper_include = ["config", "build", "pull", "up", "run"]
 config_files = [
   { path = "../../common/tailscale.yml", requires = "Redeploy" },
   { path = "config/serve.json", requires = "Redeploy" },
+  { path = "Dockerfile", requires = "Redeploy" },
 ]
 ignore_services = ["guard"]

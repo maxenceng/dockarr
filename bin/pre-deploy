@@ -28,7 +28,8 @@ while IFS=$'\t' read -r guard app image container; do
   # First deploy with a guard: the running container tells which version the data is on.
   if [ ! -e "$state/$app" ]; then
     current="$(docker inspect -f '{{.Config.Image}}' "$container" 2>/dev/null || true)"
-    if [ -n "$current" ]; then echo "${current##*:}" > "$state/$app"; fi
+    # An image built on the server has no tag: the guard then asks for the version.
+    if [[ "${current##*/}" = *:* ]]; then echo "${current##*:}" > "$state/$app"; fi
   fi
   docker compose run --rm --no-deps -T -e MODE=check "$guard" < /dev/null
   if [ -e "$state/$app" ] && [ "$(cat "$state/$app")" != "${image##*:}" ]; then dump_databases "$backups/databases"; fi

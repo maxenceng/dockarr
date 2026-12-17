@@ -6,6 +6,20 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.5.0 - 2026-12-17
+
+### Added
+
+- `N8N_FFMPEG=true` adds ffmpeg to n8n, and lets workflows run commands. Off by default. Run `task n8n-down` before changing
+  it, then `task n8n-up`.
+- `task mealie-ingredients`, for recipes in French: splits ingredients into quantity, unit and food, and sorts them by
+  supermarket aisle, on demand or every night. See [services.md](docs/services.md#mealie).
+
+### Fixed
+
+- n8n workflows without their own time zone now use `TZ`. They used New York's, so a workflow scheduled at 18:00 ran at
+  midnight in Paris. Check the hours of your scheduled workflows if you had adjusted them for that.
+
 ## 3.4.0 - 2026-12-17
 
 ### Added

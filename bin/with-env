@@ -44,8 +44,11 @@ else
   done
 fi
 
+# Services that depend on a setting are Compose profiles.
+if [ "${N8N_FFMPEG:-false}" = true ]; then COMPOSE_PROFILES=n8n-ffmpeg; else COMPOSE_PROFILES=n8n; fi
 # Prowlarr runs inside the servarr stack unless PROWLARR_STACK=prowlarr.
-if [ "${PROWLARR_STACK:-servarr}" = servarr ]; then export COMPOSE_PROFILES=prowlarr; fi
+if [ "${PROWLARR_STACK:-servarr}" = servarr ]; then COMPOSE_PROFILES+=,prowlarr; fi
+export COMPOSE_PROFILES
 
 export DOCKARR_ENV_LOADED=1
 exec "$@"

@@ -140,6 +140,17 @@ Recipes, meal plans and shopping lists. [Documentation](https://docs.mealie.io/)
 - **Data:** `$CONFIG/mealie`.
 - **First start:** log in with the default account from Mealie's documentation and change its password. Nobody can sign up
   alone (`ALLOW_SIGNUP` is off): invite people from the app.
+- **French recipes:** `task mealie-ingredients` splits ingredients into quantity, unit and food, and sorts them by supermarket
+  aisle. Its commands and messages are in French. It needs `MEALIE_KEY` ([setup.md](setup.md#settings-in-homepageenv)), from
+  an administrator of the group.
+  ```sh
+  task mealie-ingredients -- rayons                      # first: create the aisles. Replaces Mealie's English labels.
+  task mealie-ingredients -- decouper --tout --essai     # show what would change in every recipe
+  task mealie-ingredients -- decouper --tout             # do it
+  task mealie-ingredients -- --install                   # do it every night at 03:00 for new recipes
+  ```
+  Each recipe is saved in `$CONFIG/mealie/backups/ingredients/` before it's changed. `restaurer` puts them back, and
+  `pluriels` fixes plurals: see the top of `services/mealie/scripts/mealie_ingredients.py`.
 
 ### homepage
 
@@ -203,6 +214,10 @@ Automates tasks between apps. [Documentation](https://docs.n8n.io/)
 
 - **Data:** `$CONFIG/n8n`. The `config` file in it has the key that encrypts your saved credentials: without it they're lost.
 - **First start:** create the owner account.
+- **Time zone:** workflows that don't set their own use `TZ`.
+- **Converting audio or video:** set `N8N_FFMPEG=true` to get ffmpeg, the Execute Command node and a work folder,
+  `/home/node/.n8n-files/audio`. Anyone who can edit your workflows can then run commands in n8n's container, where your
+  saved credentials are. Run `task n8n-down` before changing this setting, then `task n8n-up`.
 
 ### cloudbeaver
 
