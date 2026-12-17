@@ -6,6 +6,13 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.7.1 - 2026-12-17
+
+### Fixed
+
+- The Jellyfin tile on Homepage shows what is playing again. It still used an address that newer Jellyfin versions removed.
+  Run `task setup-config` after updating. If you have your own `services.yaml`, add `version: 2` under `type: jellyfin`.
+
 ## 3.7.0 - 2026-12-17
 
 ### Before updating

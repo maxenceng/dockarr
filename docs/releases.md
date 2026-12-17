@@ -5,6 +5,20 @@ updating is in the [changelog](../CHANGELOG.md), not here. Reports start with 3.
 
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 
+## 3.7.1
+
+**What changed.** The Jellyfin tile on Homepage works again. Newer Jellyfin versions need `version: 2` in its settings.
+
+**What went well**
+- The cause was confirmed with a separate Homepage and a real Jellyfin: the old addresses are gone, the new ones answer.
+
+**What went wrong**
+- The tile broke with a Jellyfin update and nobody was told. Homepage hides such errors (`hideErrors`), and the review of that
+  update missed the tile, although it's on the review's checklist.
+
+**To follow up**
+- The other tiles haven't been checked in Homepage's log yet.
+
 ## 3.7.0
 
 **What changed.** FileGator's admin password is a setting, and its accounts are kept. Until now every new install accepted the
