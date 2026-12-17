@@ -15,4 +15,7 @@ Docker Compose homelab, see README.md. This repo is public: never commit hostnam
   repo on their own server: what changes for them, not how it was built.
 - When pushing to master, rename `## Unreleased` to `## X.Y.Z - YYYY-MM-DD` (rules at the top of the file). CI publishes
   the GitHub release from it once the checks pass. Never edit a version that is already released.
+- Every release gets a report at the top of `docs/releases.md`, in the same commit: what changed and why, what went well, what
+  went wrong, what to follow up. Be honest, including about your own mistakes and what wasn't tested. If a problem shows up
+  after the release, add it to that report. This repo is public: nothing about a particular server or person.
 - If an update needs anything done by hand, it is a major version, with the exact commands under "Before updating".

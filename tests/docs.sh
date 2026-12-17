@@ -36,6 +36,9 @@ while read -r file; do
   [ -e "$file" ] || fail "docs/repository.md describes $file, which doesn't exist"
 done < <(grep '^| `' docs/repository.md | cut -d'|' -f2 | grep -oE '`[^`<]+`' | tr -d '`')
 
+version="$(sed -nE 's/^## ([0-9]+\.[0-9]+\.[0-9]+) - .*/\1/p' CHANGELOG.md | sed -n 1p)"
+grep -qxF "## $version" docs/releases.md || fail "$version has no report in docs/releases.md"
+
 # anchors <page>: the link targets of its headings, the way GitHub makes them
 anchors() { sed -nE 's/^#+ //p' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9 _-]//g; s/ /-/g'; }
 for page in README.md CONTRIBUTING.md docs/*.md; do

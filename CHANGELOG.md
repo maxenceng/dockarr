@@ -6,6 +6,13 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.6.2 - 2026-12-17
+
+### Added
+
+- [Release reports](docs/releases.md): what went well and what went wrong in each version, linked from the GitHub releases.
+  Nothing changes on your server.
+
 ## 3.6.1 - 2026-12-17
 
 ### Added

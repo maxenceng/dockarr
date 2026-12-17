@@ -42,6 +42,7 @@ task start            # every app except the optional ones, or the ones listed i
 | [Komodo](docs/komodo.md) | Optional: automatic deployment from git |
 | [Repository](docs/repository.md) | Every file, tests and releases |
 | [Contributing](CONTRIBUTING.md) | How to add or suggest an app |
+| [Release reports](docs/releases.md) | How each release went, and what went wrong |
 
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md) and the
 [releases](https://github.com/maxenceng/dockarr/releases). Read "Before updating" before each `git pull`.

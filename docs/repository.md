@@ -99,6 +99,7 @@
 | `.github/release.sh` | Publishes the newest version in `CHANGELOG.md` |
 | `.claude/skills/review-upgrades/SKILL.md` | The `/review-upgrades` command for Claude Code |
 | `docs/setup.md`, `docs/services.md`, `docs/commands.md`, `docs/upgrades.md`, `docs/backups.md`, `docs/secrets.md`, `docs/komodo.md`, `docs/repository.md` | This documentation |
+| `docs/releases.md` | How each release went |
 
 ## Adding an app
 
@@ -124,3 +125,5 @@ GitHub also runs `shellcheck` on every script.
 Each change is added to `CHANGELOG.md` under `## Unreleased`. When it goes to `master`, that heading becomes
 `## X.Y.Z - YYYY-MM-DD`, and GitHub publishes the release once the checks pass. The first number changes when there is
 something to do by hand.
+
+Each version also gets a report in [releases.md](releases.md), which the GitHub release links to.

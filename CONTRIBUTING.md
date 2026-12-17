@@ -92,7 +92,8 @@ An app with a Tailscale address also needs `TS_AUTHKEY`, and appears in your tai
 ## What happens next
 
 The change is reviewed: what the app can access, how it's reached, and whether its data is safe during upgrades. Expect
-questions or small edits. The version number is chosen when it's merged, so leave `## Unreleased` as it is.
+questions or small edits. The version number is chosen when it's merged, and its
+[report](docs/releases.md) written, so leave `## Unreleased` as it is.
 
 Once merged, the app is available to everyone, but it only starts on your server after you:
 
