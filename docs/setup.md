@@ -65,6 +65,7 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `GLUETUN_COUNTRIES` | Transmission | Countries of the VPN servers to use, separated by commas |
 | `QDRANT_API_KEY` | Qdrant | Password for every request. Choose a long random value: without it, Qdrant has no login. |
 | `GRIMMORY_DB_PASSWORD`, `GRIMMORY_DB_ROOT_PASSWORD` | Grimmory | Passwords of its database. Set them before the first start: they are only applied then. |
+| `FILEGATOR_PASSWORD` | FileGator | Password of its `admin` account, at least 8 characters |
 | `CLOUDFLARED_TOKEN` | cloudflared | Token of your tunnel, from Cloudflare's dashboard |
 | `TUDUDI_SESSION_SECRET` | Tududi | Protects the login sessions: `openssl rand -hex 64` |
 | `TUDUDI_USER_EMAIL`, `TUDUDI_USER_PASSWORD` | Tududi | The first account, created at the first start |

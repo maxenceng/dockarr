@@ -205,10 +205,11 @@ Stirling-PDF: merges, splits, converts and edits PDF files. [Documentation](http
 
 FileGator: web file manager for `$DOWNLOADS`. [Documentation](https://docs.filegator.io/)
 
-- **First start:** log in as `admin` with password `admin123`, and **change it immediately**: the port is open to your whole
-  network.
-- **Good to know:** its accounts are in an unnamed Docker volume, not in `$CONFIG`. `task file-gator-down` followed by
-  `task file-gator-up` brings back the default password, and the nightly backup doesn't include them.
+- **Data:** `$CONFIG/file-gator`, with the accounts in `users.json`.
+- **First start:** log in as `admin` with `FILEGATOR_PASSWORD` ([setup.md](setup.md#for-some-apps)). `task show -- FILEGATOR_PASSWORD`
+  prints it.
+- **Good to know:** to change that password, change the setting and run `task file-gator-up`. A change made in the app only
+  lasts until the next start by `task` or Komodo. Accounts you add in the app are kept as they are.
 
 ### speedtest-tracker
 

@@ -1,14 +1,30 @@
 services:
   file-gator:
-    image: filegator/filegator:v7.16.9
+    image: &file-gator filegator/filegator:v7.16.9
     container_name: file-gator
     networks:
       - dockarr
     volumes:
       - ${DOWNLOADS}:/var/www/filegator/repository
+      - ${CONFIG}/file-gator:/var/www/filegator/private
+    depends_on:
+      accounts:
+        condition: service_completed_successfully
     restart: always
     ports:
       - "8080:8080"
+  # Runs once before each start: gives "admin" the password from the settings, instead of the public default one.
+  accounts:
+    image: *file-gator
+    user: root
+    network_mode: none
+    entrypoint: [ "php", "/accounts.php" ]
+    environment:
+      - FILEGATOR_PASSWORD=${FILEGATOR_PASSWORD:?FILEGATOR_PASSWORD is not set (see .env)}
+    volumes:
+      - ./accounts.php:/accounts.php:ro
+      - ${CONFIG}/file-gator:/data
+    restart: "no"
 networks:
   dockarr:
     external: true

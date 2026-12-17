@@ -21,6 +21,7 @@
 |---|---|
 | `services/<name>/docker-compose.yml` | One stack per app ([services.md](services.md)) |
 | `services/<name>/config/serve.json` | What its Tailscale sidecar serves over HTTPS |
+| `services/file-gator/accounts.php` | Sets FileGator's admin password before it starts |
 | `services/n8n/Dockerfile` | What `N8N_FFMPEG=true` adds to n8n |
 | `services/mealie/scripts/mealie_ingredients.py` | The script behind `task mealie-ingredients`, in French |
 

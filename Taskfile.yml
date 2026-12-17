@@ -70,6 +70,11 @@ tasks:
     dir: ../dockarr-env
     cmd: sops secrets.env
 
+  show:
+    desc: 'Print one setting or password (task show -- KOMODO_ADMIN_PASSWORD)'
+    silent: true
+    cmd: bin/with-env printenv {{.CLI_ARGS | default "a-name-is-missing"}}
+
   roll-key:
     desc: 'Replace the age key of one machine (task roll-key -- server)'
     interactive: true

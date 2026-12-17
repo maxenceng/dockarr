@@ -16,7 +16,7 @@ Everything in `$CONFIG` goes to an encrypted [restic](https://restic.net) reposi
 - **SQLite databases** are copied through SQLite, and Grimmory's MariaDB and Komodo's MongoDB are dumped. The copies are
   consistent even though the apps are running.
 - **Stirling-PDF and CloudBeaver** use H2 databases, which are copied as they are.
-- **Not saved:** media, downloads, caches, the secrets files, and FileGator's accounts.
+- **Not saved:** media, downloads, caches and the secrets files.
 
 `$BACKUPS` is on the same server. To survive losing the whole machine, copy it somewhere else too.
 

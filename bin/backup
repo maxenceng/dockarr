@@ -50,6 +50,7 @@ info "backing up $CONFIG"
 [ -f "$backups/restic/config" ] || restic restic init
 restic restic backup --quiet /configs /staging --tag nightly \
   --exclude-caches --exclude '/configs/*/cache' --exclude '/configs/*/.cache' --exclude '/configs/jellyfin/log' \
+  --exclude /configs/file-gator/tmp \
   --exclude '/configs/*.before-rollback' --exclude /configs/backups \
   --exclude /configs/grimmory-mariadb/databases --exclude /configs/komodo/mongo
 restic restic forget --quiet --tag nightly --group-by host --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune

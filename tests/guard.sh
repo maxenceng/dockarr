@@ -7,7 +7,7 @@ tmp="$(mktemp -d)"
 export CONFIG="$tmp/configs" DATA="$tmp/data" DOWNLOADS="$tmp/downloads" BACKUPS="$tmp/backups" TZ=UTC PUID=1000 PGID=1000
 export TS_AUTHKEY=x TS_DOMAIN=example.ts.net QDRANT_API_KEY=x GRIMMORY_DB_PASSWORD=x GRIMMORY_DB_ROOT_PASSWORD=x
 export GLUETUN_PROVIDER=x GLUETUN_TYPE=x GLUETUN_USER=x GLUETUN_PASSWORD=x GLUETUN_COUNTRIES=x
-export CLOUDFLARED_TOKEN=x TUDUDI_SESSION_SECRET=x TUDUDI_USER_EMAIL=x TUDUDI_USER_PASSWORD=x TUDUDI_ALLOWED_ORIGINS=x
+export FILEGATOR_PASSWORD=x CLOUDFLARED_TOKEN=x TUDUDI_SESSION_SECRET=x TUDUDI_USER_EMAIL=x TUDUDI_USER_PASSWORD=x TUDUDI_ALLOWED_ORIGINS=x
 export SPEEDTEST_APP_KEY=x SPEEDTEST_ADMIN_EMAIL=x SPEEDTEST_ADMIN_PASSWORD=x
 export KOMODO_DB_PASSWORD=x KOMODO_JWT_SECRET=x KOMODO_ADMIN_PASSWORD=x COMPOSE_PROFILES=prowlarr,n8n DOCKARR_ENV_LOADED=1
 failures=0
@@ -134,6 +134,8 @@ expect "only pihole is left out of deploy-changes" "$(grep -vE "$pattern" <<< "$
 expect "only update-definitions runs the sync" \
   "$(awk '/^\[\[procedure\]\]/{ getline; name = $3 } /"RunSync"/{ print name }' "$root/komodo/procedures.toml" | tr -d '"')" "update-definitions"
 
+# The one-shot container that sets FileGator's password, like the guards below.
+expect "Komodo ignores FileGator's one-shot container" "$(grep -c '^ignore_services = \["accounts"\]' "$root/komodo/stacks/file-gator.toml")" "1"
 # Komodo reports a stack as unhealthy when a guard that has finished isn't in ignore_services.
 guards="$(grep -hoE '^  guard[a-z-]*:' "$root"/services/*/docker-compose.yml | tr -d ' :' | sort -u)"
 missing=""

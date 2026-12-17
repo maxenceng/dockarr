@@ -6,6 +6,30 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.7.0 - 2026-12-17
+
+### Before updating
+
+FileGator no longer starts with the public login `admin` / `admin123`. Its password is now a setting:
+
+1. Add `FILEGATOR_PASSWORD` to your settings, with at least 8 characters. Until then, FileGator can't be updated: the old one
+   keeps running, with its current password.
+2. Only if you added other accounts in FileGator, copy them before updating:
+   ```sh
+   sudo mkdir -p "$CONFIG/file-gator"    # $CONFIG is the folder from your settings
+   sudo docker cp file-gator:/var/www/filegator/private/users.json "$CONFIG/file-gator/users.json"
+   ```
+3. Run `task file-gator-up`, or let Komodo do it. Then log in as `admin` with the new password.
+
+### Added
+
+- `task show -- <NAME>` prints one setting or password, for example `task show -- KOMODO_ADMIN_PASSWORD`.
+
+### Fixed
+
+- FileGator's accounts are kept in `$CONFIG/file-gator`. They are in the nightly backup, and stopping the app no longer brings
+  back the default password.
+
 ## 3.6.2 - 2026-12-17
 
 ### Added

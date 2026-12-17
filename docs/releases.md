@@ -5,6 +5,25 @@ updating is in the [changelog](../CHANGELOG.md), not here. Reports start with 3.
 
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 
+## 3.7.0
+
+**What changed.** FileGator's admin password is a setting, and its accounts are kept. Until now every new install accepted the
+public login `admin` / `admin123`, with access to all downloads.
+
+**What went well**
+- Tried with real containers: no password set, the default one refused, a new install, a changed setting, an extra account,
+  and an old accounts file.
+- If the setting is missing, the update stops before touching the running app.
+
+**What went wrong**
+- The default password had been documented since 3.2.0, with advice to change it. Advice wasn't enough: it was still
+  in use on real servers.
+- It needs a new setting, which would normally make it a major version. It was released as a minor one, because an update
+  without the setting is refused and leaves the running app alone.
+
+**To follow up**
+- Other apps that start with a known login should be checked the same way.
+
 ## 3.6.2
 
 **What changed.** These reports. The changelog says what to do when updating, but not how the work went.

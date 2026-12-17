@@ -8,7 +8,7 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 |---|---|
 | `task start` | Starts or updates the apps in `STACKS` (default: all but the optional ones), Pi-hole first. Stops at the first one that is refused. |
 | `task <name>-up` | Starts or updates one app, for example `task jellyfin-up`. Works for apps that aren't in `STACKS` too. |
-| `task <name>-down` | Stops one app and removes its containers. Its data stays in `$CONFIG` (except [FileGator's accounts](services.md#file-gator)). |
+| `task <name>-down` | Stops one app and removes its containers. Its data stays in `$CONFIG`. |
 | `task teardown` | Does that for every app that has containers, except Komodo. |
 | `task mealie-ingredients -- <command>` | Sorts and splits French ingredients in Mealie ([services.md](services.md#mealie)). |
 | `task rollback -- <app>` | Puts back the data an app had before its last upgrade ([upgrades.md](upgrades.md#going-back)). |
@@ -35,6 +35,7 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 |---|---|
 | `task tools` | Installs `sops` and `age` in `~/.local/bin`, for the [encrypted secrets](secrets.md). |
 | `task secrets` | Opens the encrypted secrets in your editor. |
+| `task show -- <NAME>` | Prints one setting or password, for example `task show -- KOMODO_ADMIN_PASSWORD`. |
 | `task roll-key -- <machine>` | Replaces the key of one machine. |
 | `task komodo-up` | Starts or updates [Komodo](komodo.md). |
 | `task komodo-agent` | Installs or updates its agent on this server. |
