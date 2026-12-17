@@ -85,7 +85,9 @@
 
 | File | What it is |
 |---|---|
-| `komodo/resources.toml` | The stacks and schedules in Komodo ([komodo.md](komodo.md)) |
+| `komodo/procedures.toml` | The schedules in Komodo ([komodo.md](komodo.md)) |
+| `komodo/stacks/<name>.toml` | How Komodo deploys each stack |
+| `services/prowlarr/komodo.toml` | The same for the standalone Prowlarr, which only some servers use |
 | `tests/guard.sh` | Tests of the stacks, upgrades, rollbacks and app selection |
 | `tests/docs.sh` | Checks that everything is documented |
 | `.github/workflows/check.yml` | Runs the tests on every pull request and push, then publishes the release |
@@ -99,7 +101,7 @@
    and the port in `config/serve.json`. Pin the image to an exact version.
 2. If its upgrades can't be undone, keep the `guard` service and point it at the app's data. Otherwise remove it, and the
    `depends_on` entry.
-3. Add its image to `upgrades/reviewed.txt`, and the stack to `komodo/resources.toml` (with `ignore_services` for its guard).
+3. Add its image to `upgrades/reviewed.txt`, and create `komodo/stacks/<name>.toml` from another app's (with `ignore_services` for its guard).
 4. Add new settings to `.env.example`.
 5. Optional: add a tile to `config/homepage/services.yaml`, ending its first line with `# stack <name>`, and its settings to
    `.homepage.env.example`.
@@ -114,7 +116,7 @@
 - every image is in a reviewed release line;
 - every stack is valid and known to Komodo;
 - upgrades, refusals and rollbacks work, with a small fake app;
-- `STACKS` and the Homepage tiles match;
+- `STACKS`, the Homepage tiles and what Komodo deploys match;
 - every app, setting, command and file is documented, and the links between pages work.
 
 GitHub also runs `shellcheck` on every script.

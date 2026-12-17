@@ -1,0 +1,52 @@
+# Komodo's schedules. The stacks are in stacks/, one file each. Applied by the "dockarr" Resource Sync, which reads all of
+# this directory, or only the stacks listed in STACKS (see install/komodo-setup.py).
+
+# Applies this directory. On its own, because Komodo can't change a procedure while it runs: as a step of
+# deploy-changes, any change to deploy-changes would fail that step and block every deployment.
+# After changing update-definitions itself, run `task komodo-setup`.
+[[procedure]]
+name = "update-definitions"
+description = "Applies the definitions in komodo/"
+[procedure.config]
+schedule_format = "Cron"
+schedule = "0 5,20,35,50 * * * *"
+schedule_enabled = true
+schedule_alert = false
+failure_alert = true
+
+[[procedure.config.stage]]
+name = "Update definitions"
+executions = [ { execution.type = "RunSync", execution.params.sync = "dockarr" } ]
+
+[[procedure]]
+name = "deploy-changes"
+description = "Pulls the repo and redeploys the stacks whose files changed"
+[procedure.config]
+schedule = "Every 15 minutes"
+schedule_enabled = true
+schedule_alert = false
+failure_alert = true
+
+[[procedure.config.stage]]
+name = "Pull"
+executions = [ { execution.type = "PullRepo", execution.params.repo = "dockarr" } ]
+
+[[procedure.config.stage]]
+name = "Deploy changed stacks"
+# Every stack except pihole: restarting it can cut this server's DNS while the others pull their images.
+executions = [ { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = '\^([^p]|p[^i])\' } ]
+
+# Runs between two passes of deploy-changes, and separately so that a blocked app doesn't hold Pi-hole back.
+[[procedure]]
+name = "deploy-pihole"
+description = "Redeploys Pi-hole if its files changed"
+[procedure.config]
+schedule_format = "Cron"
+schedule = "0 10,25,40,55 * * * *"
+schedule_enabled = true
+schedule_alert = false
+failure_alert = true
+
+[[procedure.config.stage]]
+name = "Deploy Pi-hole"
+executions = [ { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = "pihole" } ]

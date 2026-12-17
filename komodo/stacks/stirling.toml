@@ -1,0 +1,15 @@
+[[stack]]
+name = "stirling"
+[stack.config]
+server = "local"
+linked_repo = "dockarr"
+run_directory = "services/stirling"
+file_paths = ["docker-compose.yml"]
+pre_deploy.command = "../../bin/pre-deploy stirling"
+compose_cmd_wrapper = "../../bin/with-env [[COMPOSE_COMMAND]]"
+compose_cmd_wrapper_include = ["config", "build", "pull", "up", "run"]
+config_files = [
+  { path = "../../common/tailscale.yml", requires = "Redeploy" },
+  { path = "config/serve.json", requires = "Redeploy" },
+]
+ignore_services = ["guard"]

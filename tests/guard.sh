@@ -21,8 +21,10 @@ trap cleanup EXIT
 for file in "$root"/services/*/docker-compose.yml; do
   name="$(basename "$(dirname "$file")")"
   if docker compose -f "$file" config --quiet 2> "$tmp/err"; then pass "$name is valid"; else fail "$name: $(cat "$tmp/err")"; fi
-  [ "$name" = komodo ] || [ "$name" = prowlarr ] || grep -q "^name = \"$name\"\$" "$root/komodo/resources.toml" \
-    || fail "$name is missing from komodo/resources.toml"
+  case "$name" in komodo) continue ;; prowlarr) definition=services/prowlarr/komodo.toml ;; *) definition="komodo/stacks/$name.toml" ;; esac
+  if [ "$(grep -cE "^name = \"$name\"$|^run_directory = \"services/$name\"$|bin/pre-deploy $name\"$" "$root/$definition" 2>/dev/null)" != 3 ]; then
+    fail "$name isn't defined correctly in $definition"
+  fi
 done
 
 # A copy of the repo with one fake stack, whose "app" images are Alpine releases.
@@ -106,18 +108,19 @@ wait "$first" || code=1
 expect "parallel database dumps don't collide" "$code $(tr '\n' ' ' < "$tmp/dumps/komodo.archive.gz")" "0 start end "
 
 # Pi-hole has its own procedure, every other stack must match the pattern of deploy-changes.
-pattern="$(sed -nE "s/.*pattern = '\\\\(.*)\\\\'.*/\\1/p" "$root/komodo/resources.toml")"
-names="$(sed -n '/^\[\[stack\]\]/{n;s/^name = "\(.*\)"/\1/p}' "$root/komodo/resources.toml")"
+pattern="$(sed -nE "s/.*pattern = '\\\\(.*)\\\\'.*/\\1/p" "$root/komodo/procedures.toml")"
+definitions=("$root"/komodo/stacks/*.toml "$root/services/prowlarr/komodo.toml")
+names="$(sed -n 's/^name = "\(.*\)"/\1/p' "${definitions[@]}")"
 expect "only pihole is left out of deploy-changes" "$(grep -vE "$pattern" <<< "$names")" "pihole"
 
 # Komodo can't change a running procedure, so only update-definitions may run the sync.
 expect "only update-definitions runs the sync" \
-  "$(awk '/^\[\[procedure\]\]/{ getline; name = $3 } /"RunSync"/{ print name }' "$root/komodo/resources.toml" | tr -d '"')" "update-definitions"
+  "$(awk '/^\[\[procedure\]\]/{ getline; name = $3 } /"RunSync"/{ print name }' "$root/komodo/procedures.toml" | tr -d '"')" "update-definitions"
 
 # Komodo reports a stack as unhealthy when a guard that has finished isn't in ignore_services.
 guards="$(grep -hoE '^  guard[a-z-]*:' "$root"/services/*/docker-compose.yml | tr -d ' :' | sort -u)"
 missing=""
-for guard in $guards; do grep -q "^ignore_services = .*\"$guard\"" "$root/komodo/resources.toml" || missing="$missing $guard"; done
+for guard in $guards; do grep -q "^ignore_services = .*\"$guard\"" "${definitions[@]}" || missing="$missing $guard"; done
 expect "Komodo ignores every guard" "$missing" ""
 
 # STACKS chooses what `task start` runs and what Homepage shows.
@@ -129,6 +132,18 @@ expect "STACKS limits them, Pi-hole first" "$(stacks "servarr, homepage pihole")
 expect "STACKS can leave Pi-hole out" "$(stacks "servarr")" "servarr"
 expect "standalone Prowlarr can be listed" "$(stacks "prowlarr jellyfin" prowlarr)" "jellyfin prowlarr"
 expect "a typo in STACKS is refused" "$(stacks "jelyfin" || true)$(grep -c "no stack called 'jelyfin'" "$tmp/out")" "1"
+komodo() { # what install/komodo-setup.py makes Komodo read
+  STACKS="$1" PROWLARR_STACK="${2:-servarr}" python3 -B -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("setup", sys.argv[1])
+setup = importlib.util.module_from_spec(spec); spec.loader.exec_module(setup)
+print(*setup.definitions(setup.stack_names()))' "$root/install/komodo-setup.py" 2> "$tmp/out"
+}
+expect "without STACKS, Komodo deploys every stack" "$(komodo "")" "komodo"
+expect "STACKS limits what Komodo deploys" "$(komodo "homepage, pihole")" \
+  "komodo/procedures.toml komodo/stacks/pihole.toml komodo/stacks/homepage.toml"
+expect "Komodo can deploy the standalone Prowlarr" "$(komodo "" prowlarr) $(komodo "prowlarr" prowlarr)" \
+  "komodo services/prowlarr/komodo.toml komodo/procedures.toml services/prowlarr/komodo.toml"
 tiles() {
   (cd "$root/config" && STACKS="$1" bash homepage-setup.sh > "$tmp/out" 2>&1) || return 1
   grep -oE '^(- |    - )[^:]+' "$CONFIG/homepage/services.yaml" | sed 's/^ *- //' | paste -sd,

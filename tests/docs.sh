@@ -28,7 +28,7 @@ while read -r name; do
 done < <(grep -oE '^\| `(sudo )?task [a-z][a-z-]*' docs/commands.md | sed 's/.*task //')
 
 while read -r file; do
-  case "$file" in services/*/docker-compose.yml | services/*/config/serve.json) continue ;; esac
+  case "$file" in services/*/docker-compose.yml | services/*/config/serve.json | komodo/stacks/*.toml) continue ;; esac
   grep -qF "\`$file\`" docs/repository.md || fail "$file is not in docs/repository.md"
 done < <(git ls-files --cached --others --exclude-standard | sort -u | while read -r file; do [ ! -e "$file" ] || echo "$file"; done)
 # shellcheck disable=SC2016  # literal backticks

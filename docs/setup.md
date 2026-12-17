@@ -78,6 +78,7 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `LOG_LEVEL`, `LOG_HTML`, `CAPTCHA_SOLVER` | `info`, `false`, `none` | FlareSolverr's own settings. Not in `.env.example`. |
 
 Removing an app from `STACKS` doesn't stop it: also run `task <name>-down`. Its data stays in `$CONFIG`.
+With Komodo, [apply the change there](komodo.md#choosing-the-apps) too.
 
 ## Settings in `.homepage.env`
 

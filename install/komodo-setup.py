@@ -2,7 +2,7 @@
 """Configures Komodo through its API. Run it through bin/with-env.
 
   komodo-setup.py onboarding-key   print a key that lets the agent on this host register (valid 1 hour)
-  komodo-setup.py setup            create or update the repo and the sync, then create the stacks from komodo/
+  komodo-setup.py setup            create or update the repo and the sync, then the stacks: those in STACKS, or all of them
   komodo-setup.py homepage-key     print read-only API credentials for the Homepage widget
 """
 import json
@@ -61,6 +61,36 @@ def create_or_update(token, kind, name, config):
     print(f"{kind} {name}: {'updated' if existing else 'created'}")
 
 
+def stack_names(*args):
+    result = subprocess.run([str(ROOT / "bin/stacks"), *args], stdout=subprocess.PIPE, text=True)
+    return result.stdout.split() if result.returncode == 0 else sys.exit(result.returncode)
+
+
+def definitions(wanted):
+    """The files Komodo reads. Without STACKS it is the whole directory, so stacks added later are deployed too."""
+    paths = ["komodo"]
+    if os.environ.get("STACKS", "").strip(" ,\t"):
+        paths = ["komodo/procedures.toml"] + [f"komodo/stacks/{name}.toml" for name in wanted if name != "prowlarr"]
+    if "prowlarr" in wanted:
+        paths.append("services/prowlarr/komodo.toml")
+    return paths
+
+
+def unwanted_stacks(token, wanted):
+    """Stacks of this repo that Komodo has but shouldn't deploy. Deleting one also removes its containers, so this stops
+    if it has any: that has to be asked for, with `task <name>-down`."""
+    ours = {path.parent.name for path in ROOT.glob("services/*/docker-compose.yml")}
+    unwanted = [stack for stack in post("/read/ListStacks", {}, token)
+                if stack["name"] in ours and stack["name"] not in wanted]
+    deployed = stack_names("--deployed") if unwanted else []
+    active = sorted(stack["name"] for stack in unwanted if stack["name"] in deployed)
+    if active:
+        sys.exit("Nothing was changed. These apps still have containers, but this server's settings leave them out: "
+                 f"{', '.join(active)}.\nAdd them to STACKS, or remove their containers (the data stays): "
+                 + " && ".join(f"task {name}-down" for name in active))
+    return unwanted
+
+
 def setup(token):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
@@ -70,11 +100,16 @@ def setup(token):
     servers = [item for item in post("/read/ListServers", {}, token) if item["name"] == "local"]
     if not servers:
         sys.exit("The agent has not registered yet. Run: task komodo-agent")
+    wanted = stack_names()
+    unwanted = unwanted_stacks(token, wanted)
     create_or_update(token, "Repo", "dockarr", {
         "server_id": servers[0]["id"], "repo": repo, "branch": branch, "path": str(ROOT),
         "on_pull": {"path": "", "command": "bin/pull-env"}})
     create_or_update(token, "ResourceSync", "dockarr", {
-        "repo": repo, "branch": branch, "resource_path": ["komodo"]})
+        "repo": repo, "branch": branch, "resource_path": definitions(wanted)})
+    for stack in unwanted:
+        post("/write/DeleteStack", {"id": stack["id"]}, token)
+        print(f"Stack {stack['name']}: removed")
     wait(token, post("/execute/RunSync", {"sync": "dockarr"}, token))
     stacks = post("/read/ListStacks", {}, token)
     print(f"{len(stacks)} stacks: {', '.join(sorted(stack['name'] for stack in stacks))}")
@@ -107,4 +142,5 @@ def main():
         homepage_key(token)
 
 
-main()
+if __name__ == "__main__":
+    main()

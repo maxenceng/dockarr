@@ -10,7 +10,7 @@ and backups as `task <name>-up`.
    ```sh
    task komodo-up        # the server, at https://komodo.<tailnet>.ts.net (user "admin")
    task komodo-agent     # its agent, as a service of your user on this server
-   task komodo-setup     # the stacks and schedules from komodo/resources.toml
+   task komodo-setup     # the stacks in STACKS (default: all) and the schedules, from komodo/
    ```
 3. For the Homepage tile, run `bin/with-env install/komodo-setup.py homepage-key` and save the result with `KOMODO_HREF`.
 
@@ -22,12 +22,22 @@ that account with two-factor authentication. To decide yourself when to update, 
 | Procedure | Minutes past the hour | What it does |
 |---|---|---|
 | `deploy-changes` | 0, 15, 30, 45 | Pulls the repo and deploys the stacks that changed, except Pi-hole |
-| `update-definitions` | 5, 20, 35, 50 | Applies `komodo/resources.toml` |
+| `update-definitions` | 5, 20, 35, 50 | Applies the definitions in `komodo/` |
 | `deploy-pihole` | 10, 25, 40, 55 | Deploys Pi-hole, alone because its restart can cut the server's DNS |
 
 - A refused upgrade shows as failed, and the old version keeps running. It is tried again at the next pass.
-- It deploys every stack in `komodo/resources.toml` and ignores `STACKS`. The standalone `prowlarr` stack isn't in it.
 - It discards uncommitted changes to the repo's files on the server.
+
+## Choosing the apps
+
+Komodo deploys the apps in [`STACKS`](setup.md#optional), and Prowlarr as its own stack with `PROWLARR_STACK=prowlarr`.
+Without `STACKS` it deploys every app, including those added to this repo later.
+
+After changing either setting, run `task komodo-setup` on the server:
+
+- An app you added is deployed at the next pass.
+- For an app you removed, run `task <name>-down` first. `task komodo-setup` changes nothing while it still has containers,
+  because removing a stack from Komodo also removes its containers. Its data stays in `$CONFIG`.
 
 ## Updating Komodo
 

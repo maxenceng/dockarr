@@ -6,6 +6,17 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.3.0 - 2026-12-17
+
+### Added
+
+- Komodo only deploys the apps listed in `STACKS`, and can run Prowlarr as its own stack (`PROWLARR_STACK=prowlarr`). After
+  changing either setting, run `task komodo-setup`. Without them, nothing changes.
+
+### Changed
+
+- The Komodo definitions are now one file per app, in `komodo/stacks/`.
+
 ## 3.2.0 - 2026-12-17
 
 ### Before updating

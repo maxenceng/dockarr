@@ -37,7 +37,7 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 | `task roll-key -- <machine>` | Replaces the key of one machine. |
 | `task komodo-up` | Starts or updates [Komodo](komodo.md). |
 | `task komodo-agent` | Installs or updates its agent on this server. |
-| `task komodo-setup` | Creates or updates the stacks and schedules in Komodo. |
+| `task komodo-setup` | Creates or updates the stacks and schedules in Komodo. Run it again after changing `STACKS` or `PROWLARR_STACK`. |
 
 ## Development
 
