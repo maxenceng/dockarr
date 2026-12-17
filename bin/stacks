@@ -1,8 +1,9 @@
 #!/bin/bash
 # Prints the stacks of this host, one per line.
-#   bin/stacks              the ones to run: STACKS, or every stack if it isn't set. Pi-hole first (the others use its DNS).
+#   bin/stacks              the ones to run: STACKS, or the default ones if it isn't set. Pi-hole first (the others use its DNS).
 #   bin/stacks --deployed   the ones that have containers, Pi-hole last
-# Komodo is never included: it is optional and started with `task komodo-up`.
+# A stack with a komodo.toml in its directory is optional: it isn't a default one, it has to be in STACKS.
+# Komodo is never included: it is started with `task komodo-up`.
 # shellcheck source=bin/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need_env "$@"
@@ -21,7 +22,9 @@ fi
 
 wanted="$(tr -s ', \t' '\n' <<< "${STACKS:-}" | sed '/^$/d')"
 if [ -z "$wanted" ]; then
-  wanted="$runnable"
+  wanted="$(while read -r name; do
+    [ "$name" != prowlarr ] && [ -f "$ROOT/services/$name/komodo.toml" ] || echo "$name"
+  done <<< "$runnable")"
 else
   while read -r name; do
     grep -qFx -- "$name" <<< "$runnable" && continue

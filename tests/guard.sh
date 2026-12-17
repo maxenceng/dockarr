@@ -7,6 +7,8 @@ tmp="$(mktemp -d)"
 export CONFIG="$tmp/configs" DATA="$tmp/data" DOWNLOADS="$tmp/downloads" BACKUPS="$tmp/backups" TZ=UTC PUID=1000 PGID=1000
 export TS_AUTHKEY=x TS_DOMAIN=example.ts.net QDRANT_API_KEY=x GRIMMORY_DB_PASSWORD=x GRIMMORY_DB_ROOT_PASSWORD=x
 export GLUETUN_PROVIDER=x GLUETUN_TYPE=x GLUETUN_USER=x GLUETUN_PASSWORD=x GLUETUN_COUNTRIES=x
+export CLOUDFLARED_TOKEN=x TUDUDI_SESSION_SECRET=x TUDUDI_USER_EMAIL=x TUDUDI_USER_PASSWORD=x TUDUDI_ALLOWED_ORIGINS=x
+export SPEEDTEST_APP_KEY=x SPEEDTEST_ADMIN_EMAIL=x SPEEDTEST_ADMIN_PASSWORD=x
 export KOMODO_DB_PASSWORD=x KOMODO_JWT_SECRET=x KOMODO_ADMIN_PASSWORD=x COMPOSE_PROFILES=prowlarr DOCKARR_ENV_LOADED=1
 failures=0
 pass() { echo "ok    $*"; }
@@ -21,7 +23,12 @@ trap cleanup EXIT
 for file in "$root"/services/*/docker-compose.yml; do
   name="$(basename "$(dirname "$file")")"
   if docker compose -f "$file" config --quiet 2> "$tmp/err"; then pass "$name is valid"; else fail "$name: $(cat "$tmp/err")"; fi
-  case "$name" in komodo) continue ;; prowlarr) definition=services/prowlarr/komodo.toml ;; *) definition="komodo/stacks/$name.toml" ;; esac
+  [ "$name" != komodo ] || continue
+  definition="komodo/stacks/$name.toml"
+  if [ -f "$root/services/$name/komodo.toml" ]; then
+    [ ! -f "$root/$definition" ] || fail "$name has two Komodo definitions"
+    definition="services/$name/komodo.toml"
+  fi
   if [ "$(grep -cE "^name = \"$name\"$|^run_directory = \"services/$name\"$|bin/pre-deploy $name\"$" "$root/$definition" 2>/dev/null)" != 3 ]; then
     fail "$name isn't defined correctly in $definition"
   fi
@@ -109,7 +116,7 @@ expect "parallel database dumps don't collide" "$code $(tr '\n' ' ' < "$tmp/dump
 
 # Pi-hole has its own procedure, every other stack must match the pattern of deploy-changes.
 pattern="$(sed -nE "s/.*pattern = '\\\\(.*)\\\\'.*/\\1/p" "$root/komodo/procedures.toml")"
-definitions=("$root"/komodo/stacks/*.toml "$root/services/prowlarr/komodo.toml")
+definitions=("$root"/komodo/stacks/*.toml "$root"/services/*/komodo.toml)
 names="$(sed -n 's/^name = "\(.*\)"/\1/p' "${definitions[@]}")"
 expect "only pihole is left out of deploy-changes" "$(grep -vE "$pattern" <<< "$names")" "pihole"
 
@@ -126,11 +133,13 @@ expect "Komodo ignores every guard" "$missing" ""
 # STACKS chooses what `task start` runs and what Homepage shows.
 stacks() { STACKS="$1" PROWLARR_STACK="${2:-servarr}" "$root/bin/stacks" 2> "$tmp/out" | paste -sd' '; }
 # shellcheck disable=SC2012
-every="$(cd "$root/services" && ls -d -- */ | tr -d / | grep -vx -e komodo -e prowlarr -e pihole | paste -sd' ')"
-expect "without STACKS, every stack runs" "$(stacks "")" "pihole $every"
+every="$(cd "$root/services" && ls -d -- */ | tr -d / | grep -vx -e komodo -e prowlarr -e pihole \
+  -e cloudflared -e freshrss -e tududi -e speedtest-tracker | paste -sd' ')"
+expect "without STACKS, every stack runs except the optional ones" "$(stacks "")" "pihole $every"
 expect "STACKS limits them, Pi-hole first" "$(stacks "servarr, homepage pihole")" "pihole homepage servarr"
 expect "STACKS can leave Pi-hole out" "$(stacks "servarr")" "servarr"
 expect "standalone Prowlarr can be listed" "$(stacks "prowlarr jellyfin" prowlarr)" "jellyfin prowlarr"
+expect "optional stacks can be listed" "$(stacks "tududi homepage cloudflared")" "cloudflared homepage tududi"
 expect "a typo in STACKS is refused" "$(stacks "jelyfin" || true)$(grep -c "no stack called 'jelyfin'" "$tmp/out")" "1"
 komodo() { # what install/komodo-setup.py makes Komodo read
   STACKS="$1" PROWLARR_STACK="${2:-servarr}" python3 -B -c '
@@ -144,6 +153,8 @@ expect "STACKS limits what Komodo deploys" "$(komodo "homepage, pihole")" \
   "komodo/procedures.toml komodo/stacks/pihole.toml komodo/stacks/homepage.toml"
 expect "Komodo can deploy the standalone Prowlarr" "$(komodo "" prowlarr) $(komodo "prowlarr" prowlarr)" \
   "komodo services/prowlarr/komodo.toml komodo/procedures.toml services/prowlarr/komodo.toml"
+expect "Komodo can deploy optional stacks" "$(komodo "tududi homepage")" \
+  "komodo/procedures.toml komodo/stacks/homepage.toml services/tududi/komodo.toml"
 tiles() {
   (cd "$root/config" && STACKS="$1" bash homepage-setup.sh > "$tmp/out" 2>&1) || return 1
   grep -oE '^(- |    - )[^:]+' "$CONFIG/homepage/services.yaml" | sed 's/^ *- //' | paste -sd,

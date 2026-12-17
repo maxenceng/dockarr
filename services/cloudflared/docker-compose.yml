@@ -1,0 +1,19 @@
+# Puts apps on the internet through a Cloudflare Tunnel, without opening a port on your router.
+# Which app answers at which address is set in Cloudflare's dashboard, not here (see docs/services.md).
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    container_name: cloudflared
+    command: tunnel --no-autoupdate run
+    environment:
+      - TZ=${TZ:?TZ is not set (see .env)}
+      - TUNNEL_TOKEN=${CLOUDFLARED_TOKEN:?CLOUDFLARED_TOKEN is not set (see .env)}
+      - TUNNEL_METRICS=127.0.0.1:20241
+    healthcheck:
+      test: [ "CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready" ]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: always

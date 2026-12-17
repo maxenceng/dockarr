@@ -6,6 +6,14 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.4.0 - 2026-12-17
+
+### Added
+
+- Four optional apps: **cloudflared** (puts apps on the internet through a Cloudflare Tunnel), **FreshRSS** (news reader),
+  **Tududi** (tasks) and **Speedtest Tracker** (history of your internet speed). They only run if you add them to `STACKS`,
+  so nothing changes for you otherwise. Their settings are in [setup.md](docs/setup.md#for-some-apps).
+
 ## 3.3.0 - 2026-12-17
 
 ### Added

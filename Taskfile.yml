@@ -91,7 +91,7 @@ tasks:
       - bash tests/guard.sh
 
   start:
-    desc: 'Start the stacks listed in STACKS (default: all of them), Pi-hole first'
+    desc: 'Start the stacks listed in STACKS (default: all but the optional ones), Pi-hole first'
     vars:
       STACKS:
         sh: bin/stacks

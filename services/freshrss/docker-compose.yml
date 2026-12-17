@@ -1,0 +1,37 @@
+# Source: https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/README.md
+# On its own network, away from the other apps, because it can be on the internet (see services/cloudflared).
+
+services:
+  freshrss:
+    image: &freshrss freshrss/freshrss:1.31.0
+    container_name: freshrss
+    environment:
+      - TZ=${TZ:?TZ is not set (see .env)}
+      # Minutes of each hour at which the feeds are refreshed.
+      - CRON_MIN=3,33
+      # Docker's own networks, where requests from cloudflared come from.
+      - TRUSTED_PROXY=172.16.0.0/12
+    volumes:
+      - ${CONFIG}/freshrss/data:/var/www/FreshRSS/data
+      - ${CONFIG}/freshrss/extensions:/var/www/FreshRSS/extensions
+    depends_on:
+      guard:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [ "CMD", "cli/health.php" ]
+      interval: 75s
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+    restart: always
+    ports:
+      - "3003:80"
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: freshrss
+      IMAGE: *freshrss
+    volumes:
+      - ${CONFIG}/freshrss:/data

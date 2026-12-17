@@ -6,7 +6,7 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 
 | Command | What it does |
 |---|---|
-| `task start` | Starts or updates the apps in `STACKS` (default: all), Pi-hole first. Stops at the first one that is refused. |
+| `task start` | Starts or updates the apps in `STACKS` (default: all but the optional ones), Pi-hole first. Stops at the first one that is refused. |
 | `task <name>-up` | Starts or updates one app, for example `task jellyfin-up`. Works for apps that aren't in `STACKS` too. |
 | `task <name>-down` | Stops one app and removes its containers. Its data stays in `$CONFIG` (except [FileGator's accounts](services.md#file-gator)). |
 | `task teardown` | Does that for every app that has containers, except Komodo. |

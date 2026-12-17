@@ -6,9 +6,12 @@
 #
 # image                                              scope  reviewed
 alpine                                               major  3
+chrisvel/tududi                                      major  1
+cloudflare/cloudflared                               major  2026
 dbeaver/cloudbeaver                                  major  26
 filegator/filegator                                  major  7
 flaresolverr/flaresolverr                            major  3
+freshrss/freshrss                                    major  1
 frooodle/s-pdf                                       major  3
 ghcr.io/calibrain/shelfmark                          major  1
 ghcr.io/gethomepage/homepage                         major  2
@@ -25,6 +28,7 @@ linuxserver/mariadb                                  minor  11.8
 linuxserver/prowlarr                                 major  3
 linuxserver/radarr                                   major  7
 linuxserver/sonarr                                   major  4
+linuxserver/speedtest-tracker                        major  1
 linuxserver/transmission                             major  4
 mongo                                                minor  8.3
 n8nio/n8n                                            major  3

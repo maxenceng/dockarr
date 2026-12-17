@@ -25,7 +25,7 @@ git clone https://github.com/maxenceng/dockarr.git && cd dockarr
 cp .env.example .env && cp .homepage.env.example .homepage.env    # then fill them in
 sudo task install     # Docker, Tailscale and the dockarr network
 task setup-config     # Homepage and Home Assistant configuration
-task start            # every app, or only the ones listed in STACKS
+task start            # every app except the optional ones, or the ones listed in STACKS
 ```
 
 ## Documentation

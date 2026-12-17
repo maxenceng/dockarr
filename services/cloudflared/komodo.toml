@@ -1,0 +1,11 @@
+# Here and not in komodo/stacks/, so this app only runs on servers that list it in STACKS (see bin/stacks).
+[[stack]]
+name = "cloudflared"
+[stack.config]
+server = "local"
+linked_repo = "dockarr"
+run_directory = "services/cloudflared"
+file_paths = ["docker-compose.yml"]
+pre_deploy.command = "../../bin/pre-deploy cloudflared"
+compose_cmd_wrapper = "../../bin/with-env [[COMPOSE_COMMAND]]"
+compose_cmd_wrapper_include = ["config", "build", "pull", "up", "run"]

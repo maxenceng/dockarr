@@ -7,10 +7,13 @@ Each app is a stack in `services/<name>/`. Start or update it with `task <name>-
 - **Tailscale sidecar.** Most stacks have a `tailscale` container, and the app shares its network. It serves the app over
   HTTPS at `https://<name>.<tailnet>.ts.net`, as described in `services/<name>/config/serve.json`. Only your own Tailscale
   network can reach it. Its identity is kept in `$CONFIG/ts/state/<name>`.
-- **Published ports.** `servarr`, `transmission`, `file-gator` and `cloudbeaver` have no sidecar. Anyone on your local
+- **Published ports.** `servarr`, `transmission`, `file-gator`, `cloudbeaver`, `freshrss`, `tududi` and `speedtest-tracker`
+  have no sidecar. Anyone on your local
   network can reach them, so give each one a password.
 - **Guard.** Apps whose upgrades are hard to undo have a `guard` container that checks and backs up their data before a new
   version starts ([upgrades.md](upgrades.md)). It shows as "Exited (0)" afterwards, which is normal.
+- **Optional apps.** `cloudflared`, `freshrss`, `tududi` and `speedtest-tracker` only run if you list them in
+  [`STACKS`](setup.md#optional).
 - **Apps that call each other.** From an app behind a sidecar, reach the published ones with the server's address
   (`http://<server>:8989`), and the others with their Tailscale address.
 
@@ -19,8 +22,10 @@ Each app is a stack in `services/<name>/`. Start or update it with `task <name>-
 | Stack | Address | Guard |
 |---|---|---|
 | `cloudbeaver` | `http://<server>:8978` | yes |
+| `cloudflared` | none, it gives addresses to other apps | no |
 | `embeddings` | `https://embeddings.<tailnet>.ts.net` | no |
 | `file-gator` | `http://<server>:8080` | no |
+| `freshrss` | `http://<server>:3003` | yes |
 | `grimmory` | `https://grimmory.<tailnet>.ts.net` | yes |
 | `home-assistant` | `https://home-assistant.<tailnet>.ts.net` | yes |
 | `homepage` | `https://homepage.<tailnet>.ts.net` | no |
@@ -34,8 +39,10 @@ Each app is a stack in `services/<name>/`. Start or update it with `task <name>-
 | `qdrant` | `https://qdrant.<tailnet>.ts.net` | yes |
 | `servarr` | `http://<server>:` + the ports [below](#servarr) | yes, except Jackett and FlareSolverr |
 | `shelfmark` | `https://shelfmark.<tailnet>.ts.net` | no |
+| `speedtest-tracker` | `http://<server>:8090` | yes |
 | `stirling` | `https://stirling.<tailnet>.ts.net` | yes |
 | `transmission` | `http://<server>:9091` | no |
+| `tududi` | `http://<server>:3002` | yes |
 | `vaultwarden` | `https://vaultwarden.<tailnet>.ts.net` | yes |
 
 ## Media
@@ -143,6 +150,26 @@ Dashboard with all the apps. [Documentation](https://gethomepage.dev/)
 - **Good to know:** it only shows the apps in `STACKS`. It can read the Docker socket, which gives it wide access to the
   server: don't expose it outside Tailscale.
 
+### freshrss
+
+RSS reader: follows news sites and blogs. [Documentation](https://freshrss.github.io/FreshRSS/en/). Optional: add it to `STACKS`.
+
+- **Data:** `$CONFIG/freshrss`.
+- **First start:** open it and follow the setup page, with the SQLite database. Do it before putting it on the internet:
+  until then, anyone who opens the page can create the administrator.
+- **Good to know:** feeds are refreshed twice an hour. The Homepage widget needs API access turned on in FreshRSS's
+  authentication settings, and an API password in your profile.
+
+### tududi
+
+Tasks, projects and notes. [Documentation](https://docs.tududi.com/). Optional: add it to `STACKS`.
+
+- **Data:** `$CONFIG/tududi`.
+- **Settings:** the `TUDUDI_` ones ([setup.md](setup.md#for-some-apps)). The email and password create the first account.
+  Changing them later doesn't change its password.
+- **Good to know:** this repo stays on version 1. Version 2 needs a PostgreSQL database, and your data has to be
+  [exported and imported by hand](https://github.com/chrisvel/tududi/blob/main/docs/30-moving-to-postgres.md).
+
 ## Tools
 
 ### stirling
@@ -160,6 +187,15 @@ FileGator: web file manager for `$DOWNLOADS`. [Documentation](https://docs.fileg
   network.
 - **Good to know:** its accounts are in an unnamed Docker volume, not in `$CONFIG`. `task file-gator-down` followed by
   `task file-gator-up` brings back the default password, and the nightly backup doesn't include them.
+
+### speedtest-tracker
+
+Measures your internet speed regularly and keeps the history. [Documentation](https://docs.speedtest-tracker.dev/).
+Optional: add it to `STACKS`.
+
+- **Data:** `$CONFIG/speedtest-tracker`.
+- **Settings:** the `SPEEDTEST_` ones ([setup.md](setup.md#for-some-apps)).
+- **Good to know:** each test uses a lot of data, so think about `SPEEDTEST_SCHEDULE` on a limited connection.
 
 ### n8n
 
@@ -187,6 +223,18 @@ Password manager that works with the Bitwarden apps. [Documentation](https://git
   once everyone has one.
 
 ## Network
+
+### cloudflared
+
+Puts apps on the internet through a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/),
+without opening a port on your router. You need a domain managed by Cloudflare. Optional: add it to `STACKS`.
+
+- **Data:** none. The addresses are set in Cloudflare's dashboard.
+- **First start:** create a tunnel in Cloudflare's dashboard and put its token in `CLOUDFLARED_TOKEN`. Then add a public
+  hostname for each app, with the server's address and the app's port as the service, for example `http://<server>:3003`.
+- **Good to know:** anyone on the internet can reach an app you add, so only add those with a login, and keep them up to
+  date. Cloudflare Access can ask for another login first. Never add Homepage, CloudBeaver, Transmission or FileGator. For
+  your own devices, Tailscale is safer.
 
 ### pihole
 

@@ -10,7 +10,7 @@ and backups as `task <name>-up`.
    ```sh
    task komodo-up        # the server, at https://komodo.<tailnet>.ts.net (user "admin")
    task komodo-agent     # its agent, as a service of your user on this server
-   task komodo-setup     # the stacks in STACKS (default: all) and the schedules, from komodo/
+   task komodo-setup     # the stacks in STACKS and the schedules, from komodo/
    ```
 3. For the Homepage tile, run `bin/with-env install/komodo-setup.py homepage-key` and save the result with `KOMODO_HREF`.
 
@@ -31,7 +31,8 @@ that account with two-factor authentication. To decide yourself when to update, 
 ## Choosing the apps
 
 Komodo deploys the apps in [`STACKS`](setup.md#optional), and Prowlarr as its own stack with `PROWLARR_STACK=prowlarr`.
-Without `STACKS` it deploys every app, including those added to this repo later.
+Without `STACKS` it deploys every app, including those added to this repo later, except the
+[optional ones](services.md#how-a-stack-works).
 
 After changing either setting, run `task komodo-setup` on the server:
 

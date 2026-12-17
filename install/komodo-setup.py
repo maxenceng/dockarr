@@ -2,7 +2,7 @@
 """Configures Komodo through its API. Run it through bin/with-env.
 
   komodo-setup.py onboarding-key   print a key that lets the agent on this host register (valid 1 hour)
-  komodo-setup.py setup            create or update the repo and the sync, then the stacks: those in STACKS, or all of them
+  komodo-setup.py setup            create or update the repo and the sync, then the stacks: those in STACKS, or the default ones
   komodo-setup.py homepage-key     print read-only API credentials for the Homepage widget
 """
 import json
@@ -67,13 +67,13 @@ def stack_names(*args):
 
 
 def definitions(wanted):
-    """The files Komodo reads. Without STACKS it is the whole directory, so stacks added later are deployed too."""
+    """The files Komodo reads. Without STACKS it is the whole directory, so default stacks added later are deployed too.
+    The optional stacks have their file in services/<name>/ instead."""
+    optional = [name for name in wanted if (ROOT / f"services/{name}/komodo.toml").exists()]
     paths = ["komodo"]
     if os.environ.get("STACKS", "").strip(" ,\t"):
-        paths = ["komodo/procedures.toml"] + [f"komodo/stacks/{name}.toml" for name in wanted if name != "prowlarr"]
-    if "prowlarr" in wanted:
-        paths.append("services/prowlarr/komodo.toml")
-    return paths
+        paths = ["komodo/procedures.toml"] + [f"komodo/stacks/{name}.toml" for name in wanted if name not in optional]
+    return paths + [f"services/{name}/komodo.toml" for name in optional]
 
 
 def unwanted_stacks(token, wanted):

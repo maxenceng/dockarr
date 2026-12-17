@@ -1,5 +1,4 @@
-# Prowlarr as its own stack. Not in komodo/, where every server would get it: install/komodo-setup.py adds it with
-# PROWLARR_STACK=prowlarr.
+# Prowlarr as its own stack, with PROWLARR_STACK=prowlarr. Not in komodo/stacks/, where every server would get it.
 [[stack]]
 name = "prowlarr"
 [stack.config]

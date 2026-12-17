@@ -144,6 +144,17 @@
         href: CLOUD_BEAVER_HREF
         description: Database Manager
         siteMonitor: CLOUD_BEAVER_HREF
+    - Speedtest: # stack speedtest-tracker
+        icon: speedtest-tracker.png
+        href: SPEEDTEST_HREF
+        description: Internet Speed
+        siteMonitor: SPEEDTEST_HREF
+        widget:
+          type: speedtest
+          url: SPEEDTEST_HREF
+          version: 2
+          key: "SPEEDTEST_KEY"
+          bitratePrecision: 1
     # only with KOMODO_HREF
     - Komodo:
         icon: komodo.svg
@@ -178,6 +189,21 @@
           type: mealie
           url: http://mealie:9000
           key: MEALIE_KEY
+    - FreshRSS: # stack freshrss
+        icon: freshrss.svg
+        href: FRESHRSS_HREF
+        description: News Reader
+        siteMonitor: FRESHRSS_HREF
+        widget:
+          type: freshrss
+          url: FRESHRSS_HREF
+          username: FRESHRSS_USERNAME
+          password: "FRESHRSS_PASSWORD"
+    - Tududi: # stack tududi
+        icon: tududi.png
+        href: TUDUDI_HREF
+        description: Tasks
+        siteMonitor: TUDUDI_HREF
     - Vaultwarden: # stack vaultwarden
         icon: bitwarden.svg
         href: VAULTWARDEN_HREF

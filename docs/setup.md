@@ -65,16 +65,24 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `GLUETUN_COUNTRIES` | Transmission | Countries of the VPN servers to use, separated by commas |
 | `QDRANT_API_KEY` | Qdrant | Password for every request. Choose a long random value: without it, Qdrant has no login. |
 | `GRIMMORY_DB_PASSWORD`, `GRIMMORY_DB_ROOT_PASSWORD` | Grimmory | Passwords of its database. Set them before the first start: they are only applied then. |
+| `CLOUDFLARED_TOKEN` | cloudflared | Token of your tunnel, from Cloudflare's dashboard |
+| `TUDUDI_SESSION_SECRET` | Tududi | Protects the login sessions: `openssl rand -hex 64` |
+| `TUDUDI_USER_EMAIL`, `TUDUDI_USER_PASSWORD` | Tududi | The first account, created at the first start |
+| `TUDUDI_ALLOWED_ORIGINS` | Tududi | Every address you open it with, separated by commas: `https://tasks.example.com,http://<server>:3002` |
+| `SPEEDTEST_APP_KEY` | Speedtest Tracker | Encrypts its data: `echo "base64:$(openssl rand -base64 32)"`. Keep the same one afterwards. |
+| `SPEEDTEST_ADMIN_EMAIL`, `SPEEDTEST_ADMIN_PASSWORD` | Speedtest Tracker | The first account, created at the first start |
 
 ### Optional
 
 | Setting | Default | What it is |
 |---|---|---|
-| `STACKS` | every app | The apps to run, separated by spaces, named after the directories in `services/`. For example `STACKS=pihole homepage servarr transmission`. |
+| `STACKS` | every app, except the [optional ones](services.md#how-a-stack-works) | The apps to run, separated by spaces, named after the directories in `services/`. For example `STACKS=pihole homepage servarr transmission`. |
 | `PROWLARR_STACK` | `servarr` | `servarr` runs Prowlarr with Sonarr and Radarr, on port 9696. `prowlarr` runs it as its own stack behind Tailscale. |
 | `BACKUPS` | `$CONFIG/backups` | Where backups go, ideally on another disk. |
 | `RESTIC_PASSWORD` | none | Encrypts the nightly backups, which need it. **Without this password they can't be read**, so keep a copy elsewhere. |
 | `KOMODO_DB_PASSWORD`, `KOMODO_JWT_SECRET`, `KOMODO_ADMIN_PASSWORD` | none | Only for [Komodo](komodo.md). |
+| `TUDUDI_MCP` | `false` | `true` lets AI assistants use Tududi through MCP. |
+| `SPEEDTEST_SCHEDULE` | `6 */6 * * *` | When Speedtest Tracker runs a test, in cron format. |
 | `LOG_LEVEL`, `LOG_HTML`, `CAPTCHA_SOLVER` | `info`, `false`, `none` | FlareSolverr's own settings. Not in `.env.example`. |
 
 Removing an app from `STACKS` doesn't stop it: also run `task <name>-down`. Its data stays in `$CONFIG`.
@@ -99,6 +107,9 @@ They fill in the Homepage dashboard. The `_HREF` values are the addresses the ti
 | `JACKETT_HREF`, `JACKETT_KEY` | Jackett's admin password, not its API key |
 | `TRANSMISSION_HREF`, `TRANSMISSION_KEY` | Transmission's password, if it has one |
 | `SHELFMARK_HREF`, `STIRLING_HREF`, `CLOUD_BEAVER_HREF`, `FILEGATOR_HREF`, `VAULTWARDEN_HREF`, `N8N_HREF`, `QDRANT_HREF` | Address only |
+| `FRESHRSS_HREF`, `FRESHRSS_USERNAME`, `FRESHRSS_PASSWORD` | Your FreshRSS user, and the API password from its profile |
+| `TUDUDI_HREF` | Address only |
+| `SPEEDTEST_HREF`, `SPEEDTEST_KEY` | An API token, from Speedtest Tracker's settings. It also uses the address for its own links. |
 | `HOME_ASSISTANT_HREF`, `HOME_ASSISTANT_KEY` | A long-lived access token, from your Home Assistant profile. Also used to warn you when a backup fails. |
 | `PIHOLE_HREF`, `PIHOLE_KEY` | Pi-hole's API password |
 | `MEALIE_HREF`, `MEALIE_KEY` | An API token, from your Mealie profile |

@@ -87,7 +87,7 @@
 |---|---|
 | `komodo/procedures.toml` | The schedules in Komodo ([komodo.md](komodo.md)) |
 | `komodo/stacks/<name>.toml` | How Komodo deploys each stack |
-| `services/prowlarr/komodo.toml` | The same for the standalone Prowlarr, which only some servers use |
+| `services/<name>/komodo.toml` | The same for an optional stack. Having this file is what makes a stack optional. |
 | `tests/guard.sh` | Tests of the stacks, upgrades, rollbacks and app selection |
 | `tests/docs.sh` | Checks that everything is documented |
 | `.github/workflows/check.yml` | Runs the tests on every pull request and push, then publishes the release |
@@ -102,6 +102,7 @@
 2. If its upgrades can't be undone, keep the `guard` service and point it at the app's data. Otherwise remove it, and the
    `depends_on` entry.
 3. Add its image to `upgrades/reviewed.txt`, and create `komodo/stacks/<name>.toml` from another app's (with `ignore_services` for its guard).
+   For an app that not everyone wants, put that file at `services/<name>/komodo.toml`: it then only runs if it's in `STACKS`.
 4. Add new settings to `.env.example`.
 5. Optional: add a tile to `config/homepage/services.yaml`, ending its first line with `# stack <name>`, and its settings to
    `.homepage.env.example`.

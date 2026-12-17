@@ -1,0 +1,37 @@
+# Source: https://github.com/chrisvel/tududi/blob/v1.15.1/docker-compose.yml
+# On its own network, away from the other apps, because it can be on the internet (see services/cloudflared).
+
+services:
+  tududi:
+    # Stay on 1.x: 2.0 needs PostgreSQL, and the data has to be exported and imported by hand.
+    image: &tududi chrisvel/tududi:1.15.1
+    container_name: tududi
+    environment:
+      - TZ=${TZ:?TZ is not set (see .env)}
+      - PUID=${PUID:?PUID is not set (see .env)}
+      - PGID=${PGID:?PGID is not set (see .env)}
+      - TUDUDI_SESSION_SECRET=${TUDUDI_SESSION_SECRET:?TUDUDI_SESSION_SECRET is not set (see .env)}
+      - TUDUDI_USER_EMAIL=${TUDUDI_USER_EMAIL:?TUDUDI_USER_EMAIL is not set (see .env)}
+      - TUDUDI_USER_PASSWORD=${TUDUDI_USER_PASSWORD:?TUDUDI_USER_PASSWORD is not set (see .env)}
+      - TUDUDI_ALLOWED_ORIGINS=${TUDUDI_ALLOWED_ORIGINS:?TUDUDI_ALLOWED_ORIGINS is not set (see .env)}
+      - TUDUDI_TRUST_PROXY=true
+      - FF_ENABLE_MCP=${TUDUDI_MCP:-false}
+    volumes:
+      - ${CONFIG}/tududi/db:/app/db
+      - ${CONFIG}/tududi/uploads:/app/uploads
+      - ${CONFIG}/tududi/backups:/app/backups
+    depends_on:
+      guard:
+        condition: service_completed_successfully
+    restart: always
+    ports:
+      - "3002:3002"
+  guard:
+    extends:
+      file: ../../common/guard.yml
+      service: guard
+    environment:
+      APP: tududi
+      IMAGE: *tududi
+    volumes:
+      - ${CONFIG}/tududi:/data
