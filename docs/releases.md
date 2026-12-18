@@ -6,7 +6,30 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
-## 3.8.1
+## 3.9.0
+
+**What changed.** Uptime Kuma does more than ping the apps. Its Homepage tile shows how many are up and down, from a status
+page called `dockarr`. The backup, the disk check and the cleanup report to it after each run, so a job that stops running is
+noticed, not only one that fails. That was the blind spot left by 3.8.0: a removed cron line or a server that was off at night
+sent nothing. The status page widget comes from Christian Lempa's own Homepage. His setup has nothing else beyond the basics.
+
+**What went well**
+- The reports are optional and never stop a job. Without the settings nothing is sent. If Uptime Kuma doesn't answer, the job
+  prints a warning and carries on.
+- Tested on a throwaway Uptime Kuma: a report with the right token marked the check up, and a wrong one printed the warning.
+
+**What went wrong**
+- The groups, the status page and the push checks are created in Uptime Kuma itself, not from the repo, like the checks in
+  3.8.0. A new server has to create them by hand, following the docs.
+- The first throwaway tests ran against an empty database twice, once too early and once in a folder that wasn't shared. No
+  harm done, but it cost time.
+- The Homepage tile wasn't looked at in a browser before the release.
+
+**To follow up**
+- The cleanup now loads the settings like the other jobs, so a server without them gets the usual error instead of running.
+- The disk check only reports when it's run with `--alert`, which is what the daily job does. A disk problem doesn't send the
+  report: you get the problem alert instead, then the late-report alert a day later.
+
 
 **What changed.** On Homepage, Uptime Kuma and ntfy get their own row. In 3.8.0 they were added to Management, which is laid
 out for exactly 5 tiles, so they made a second row of two.

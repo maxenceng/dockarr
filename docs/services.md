@@ -322,6 +322,10 @@ Optional: add it to `STACKS`.
 - **First start:** open it straight away and create the account. Until then, anyone on your Tailscale network can.
 - **Alerts:** in Settings, Notifications, add an ntfy one: server `http://ntfy`, topic `dockarr`, access token `NTFY_TOKEN`
   (`task show -- NTFY_TOKEN`). Tick "Default enabled" so new checks use it.
+- **Status page:** create one with the slug `dockarr` and add your checks to it. The Homepage tile then shows how many apps are
+  up and down. The page itself is at `https://uptime-kuma.<tailnet>.ts.net/status/dockarr`, on your Tailscale network only.
+- **Scheduled jobs:** push checks tell you when the backup, the disk check or the cleanup stops running
+  ([monitoring.md](monitoring.md#jobs-that-stop-running)). The jobs reach it at `http://127.0.0.1:3001`.
 - **Checks:** add one per app in its web page, with the same addresses Homepage uses: the Tailscale ones, such as
   `https://jellyfin.<tailnet>.ts.net`, or `http://<server>:<port>`. They are kept in its database, not in this repo.
 

@@ -47,6 +47,16 @@ notify() {
   echo "WARNING: alert not sent, neither ntfy nor Home Assistant answered: $1" >&2
 }
 
+# heartbeat <setting>: tells Uptime Kuma that a scheduled job ran, through the push check whose token is in that setting.
+# Its check alerts you when this doesn't come in time, so a job that stopped running is noticed too. Never fails.
+heartbeat() {
+  local token="${!1:-}"
+  [ -n "$token" ] || return 0
+  # The token goes through stdin so it doesn't show in the process list.
+  curl -fsS -m 20 -o /dev/null -K - <<< "url = \"http://127.0.0.1:3001/api/push/$token?status=up&msg=OK\"" 2>/dev/null \
+    || echo "WARNING: Uptime Kuma didn't answer, so it doesn't know that this job ran" >&2
+}
+
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ]; }
 
 # dump_databases <directory>: consistent dumps of the database servers.

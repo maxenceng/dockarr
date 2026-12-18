@@ -9,6 +9,9 @@ services:
       service: tailscale
     container_name: tailscale-uptime-kuma
     hostname: uptime-kuma
+    # For the scheduled jobs on this host (bin/lib.sh), which tell it they ran.
+    ports:
+      - "127.0.0.1:3001:3001"
     volumes:
       - ./config:/config
       - ${CONFIG}/ts/state/uptime-kuma:/var/lib/tailscale

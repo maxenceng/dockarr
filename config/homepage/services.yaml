@@ -136,6 +136,10 @@
         href: UPTIME_KUMA_HREF
         description: App Monitoring
         siteMonitor: UPTIME_KUMA_HREF
+        widget:
+          type: uptimekuma
+          url: UPTIME_KUMA_HREF
+          slug: dockarr
     - ntfy: # stack ntfy
         icon: ntfy.svg
         href: NTFY_HREF

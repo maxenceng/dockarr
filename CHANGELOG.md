@@ -6,6 +6,20 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.9.0 - 2026-12-18
+
+### Added
+
+- The Uptime Kuma tile on Homepage shows how many apps are up and down, from a status page with the slug `dockarr`
+  ([services.md](docs/services.md#uptime-kuma)).
+- The backup, the disk check and the cleanup can tell Uptime Kuma each time they run, so you get an alert when one stops
+  running. Optional: it needs a push check per job and three new settings ([monitoring.md](docs/monitoring.md#jobs-that-stop-running)).
+
+### Changed
+
+- Uptime Kuma restarts once with this update: it now also listens on `127.0.0.1:3001` of the server, for these jobs.
+- `task cleanup` loads your settings like the other commands, so it stops with the usual error on a server without them.
+
 ## 3.8.1 - 2026-12-18
 
 ### Fixed

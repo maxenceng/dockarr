@@ -16,6 +16,22 @@ Everything here is optional. Without it, dockarr works as before, but nobody is 
 The alerts go to the `dockarr` topic. Without ntfy, the backup and disk alerts go to Home Assistant instead, if
 `HOME_ASSISTANT_HREF` and `HOME_ASSISTANT_KEY` are set. Komodo and Uptime Kuma need ntfy.
 
+## Jobs that stop running
+
+An alert when a job fails doesn't help if the job doesn't run at all: a removed cron line, a server that was off at night.
+With [Uptime Kuma](services.md#uptime-kuma), each job can report after a successful run, and you get an alert when a report is
+late. For each one, add a check of type **Push** in Uptime Kuma, with this interval, then save its token (the end of its push
+address) in your settings:
+
+| Job | Setting | Interval |
+|---|---|---|
+| Nightly backup | `UPTIME_KUMA_PUSH_BACKUP` | 25 hours, `90000` seconds |
+| Daily disk check | `UPTIME_KUMA_PUSH_DISKS` | 25 hours, `90000` seconds |
+| Weekly cleanup | `UPTIME_KUMA_PUSH_CLEANUP` | 7 days and 1 hour, `608400` seconds |
+
+The scripts reach Uptime Kuma at `http://127.0.0.1:3001`. A failed backup or disk problem is still sent straight away, and
+the push check adds a second alert once the report is late.
+
 To try it: `bin/with-env bash -c '. bin/lib.sh; notify "Test" "Hello from dockarr"'`.
 
 ## Disks

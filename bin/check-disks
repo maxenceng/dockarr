@@ -85,7 +85,11 @@ done < <(smartctl --scan | awk '$1 ~ /^\/dev\// { print $1 }')
 if [ -n "$new_state" ]; then printf '%s' "$new_state" > "$state"; fi
 
 echo
-if [ ${#problems[@]} -eq 0 ]; then info "all good"; exit 0; fi
+if [ ${#problems[@]} -eq 0 ]; then
+  info "all good"
+  if [ "${1:-}" = --alert ]; then heartbeat UPTIME_KUMA_PUSH_DISKS; fi
+  exit 0
+fi
 printf 'PROBLEM: %s\n' "${problems[@]}"
 if [ "${1:-}" = --alert ]; then notify "Disk problem on $(hostname)" "$(printf '%s\n' "${problems[@]}")"; fi
 exit 1

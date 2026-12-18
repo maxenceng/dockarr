@@ -51,4 +51,5 @@ restic restic backup --quiet /configs /staging --tag nightly \
 restic restic forget --quiet --tag nightly --group-by host --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
 restic restic check --quiet
 restic restic snapshots --latest 1
+heartbeat UPTIME_KUMA_PUSH_BACKUP
 info "$(date '+%F %T') done"
