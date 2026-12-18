@@ -6,6 +6,22 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.9.1
+
+**What changed.** The Pi-hole tile on Homepage works again. Pi-hole 6 and newer need `version: 6` in its settings.
+
+**What went well**
+- The cause was confirmed with a separate Homepage and Pi-hole, in the versions used here: the old settings got an error, the
+  new ones got the numbers.
+
+**What went wrong**
+- It's the same mistake as the Jellyfin tile in 3.7.1. That report said the other tiles still had to be checked, and it wasn't
+  done before a user noticed this one.
+- The test Pi-hole was new and empty, and the tile wasn't looked at in a browser.
+
+**To follow up**
+- The other tiles still haven't been checked in Homepage's log.
+
 ## 3.9.0
 
 **What changed.** Uptime Kuma does more than ping the apps. Its Homepage tile shows how many are up and down, from a status
@@ -30,6 +46,7 @@ sent nothing. The status page widget comes from Christian Lempa's own Homepage. 
 - The disk check only reports when it's run with `--alert`, which is what the daily job does. A disk problem doesn't send the
   report: you get the problem alert instead, then the late-report alert a day later.
 
+## 3.8.1
 
 **What changed.** On Homepage, Uptime Kuma and ntfy get their own row. In 3.8.0 they were added to Management, which is laid
 out for exactly 5 tiles, so they made a second row of two.

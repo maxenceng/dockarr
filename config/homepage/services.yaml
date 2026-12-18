@@ -155,6 +155,7 @@
           type: pihole
           url: http://pihole
           key: PIHOLE_KEY
+          version: 6 # Pi-hole 6 and newer
     - CloudBeaver: # stack cloudbeaver
         icon: cloudbeaver.svg
         href: CLOUD_BEAVER_HREF
