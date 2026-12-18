@@ -206,6 +206,7 @@
           type: mealie
           url: http://mealie:9000
           key: MEALIE_KEY
+          version: 2 # Mealie 2 and newer
     - FreshRSS: # stack freshrss
         icon: freshrss.svg
         href: FRESHRSS_HREF

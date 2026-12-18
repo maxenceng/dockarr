@@ -6,6 +6,25 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.9.2
+
+**What changed.** The Mealie tile on Homepage works again. Newer Mealie versions need `version: 2` in its settings.
+
+**What went well**
+- Every tile with numbers was checked on a running server, by asking Homepage for the same data as the page does. This closes
+  the follow-up of 3.7.1 and 3.9.1.
+- On that server, Mealie refused the old address and answered on the new one.
+
+**What went wrong**
+- It's the third tile with the same cause, after Jellyfin and Pi-hole. Checking them all after the first one would have
+  avoided two releases.
+
+**To follow up**
+- The Jackett tile shows no numbers when Jackett has an admin password and `JACKETT_KEY` is empty. `task setup-config` only
+  says that the setting is missing.
+- FreshRSS and Speedtest Tracker weren't checked: that server doesn't run them.
+- Nothing warns when a tile breaks, because Homepage hides the errors (`hideErrors`).
+
 ## 3.9.1
 
 **What changed.** The Pi-hole tile on Homepage works again. Pi-hole 6 and newer need `version: 6` in its settings.

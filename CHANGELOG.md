@@ -6,6 +6,14 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.9.2 - 2026-12-18
+
+### Fixed
+
+- The Mealie tile on Homepage shows its numbers again. It still used an address that newer Mealie versions removed.
+  Run `task setup-config`, then `docker restart homepage`, after updating. If you have your own `services.yaml`, add
+  `version: 2` under `type: mealie`.
+
 ## 3.9.1 - 2026-12-18
 
 ### Fixed
