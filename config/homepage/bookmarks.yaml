@@ -3,7 +3,7 @@
 # https://gethomepage.dev/latest/configs/bookmarks
 
 - Bookmarks:
-    - Github:
+    - GitHub:
         - icon: github-light.png
           href: https://github.com/
     - Reddit:

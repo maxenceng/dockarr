@@ -8,7 +8,14 @@ set -euo pipefail
 : "${CONFIG:?CONFIG is not set (see .env)}"
 dest="$CONFIG/homepage"
 mkdir -p "$dest"
-cp homepage/* "$dest/"
+# A custom.css written by hand there is kept: ours starts with "dockarr:", and Homepage creates an empty one.
+css="$dest/custom.css"
+if [ -s "$css" ] && ! grep -q 'dockarr:' <<< "$(head -n 1 "$css")"; then
+  find homepage -maxdepth 1 -type f ! -name custom.css -exec cp -t "$dest" {} +
+  echo "Homepage: kept your own $css"
+else
+  cp homepage/* "$dest/"
+fi
 own="${DOCKARR_ENV:-../../dockarr-env}/homepage"
 if [ -d "$own" ]; then
   find "$own" -maxdepth 1 -type f -exec cp -t "$dest" {} +
@@ -19,6 +26,9 @@ fi
 # Leave out the tiles of optional services this host doesn't use.
 if [ -z "${KOMODO_HREF:-}" ]; then
   sed -i '/# only with KOMODO_HREF/,/# end/d' "$dest/services.yaml"
+fi
+if [ -z "${DATA:-}" ]; then
+  sed -i '/# only with DATA/,/# end/d' "$dest/widgets.yaml"
 fi
 stacks="$(../bin/stacks)"
 tiles="$(awk -v stacks="$stacks" '

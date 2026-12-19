@@ -162,7 +162,7 @@ Dashboard with all the apps. [Documentation](https://gethomepage.dev/)
   `$CONFIG/images`.
 - **Your own design:** put your files in `../dockarr-env/homepage/`, the [private settings repo](secrets.md) (a plain
   directory works too). They are used instead of the ones with the same name in `config/homepage/`, and others such as
-  `custom.css` are added. A `services.yaml` there replaces all the tiles: you then get new ones by copying them yourself.
+  `custom.css` are added or used instead. A `services.yaml` there replaces all the tiles: you then get new ones by copying them yourself.
   - Use the names from `.homepage.env.example` for keys and passwords, for example `key: SONARR_KEY`. Never write the values
     in these files.
   - End a tile's first line with `# stack <name>` to hide it when that app isn't in `STACKS`.
@@ -170,8 +170,11 @@ Dashboard with all the apps. [Documentation](https://gethomepage.dev/)
     `/images/<file>`. Run `docker restart homepage` after adding one.
   - Your media disk is at `/data`, for a `resources` widget with `disk: /data`.
 
-  Then run `task setup-config`. Removing one of your files there doesn't remove it from `$CONFIG`.
-- **Good to know:** it only shows the apps in `STACKS`. It can read the Docker socket, which gives it wide access to the
+  Then run `task setup-config`, and `docker restart homepage`. Removing one of your files there doesn't remove it from `$CONFIG`.
+- **Background:** put a picture in `homepage/images/` of the private settings repo, or straight in `$CONFIG/images`, and set
+  `IMAGE_PATH` to `/images/<file>`. A WebP of 1 or 2 MB loads much faster than a large PNG. `custom.css` puts dark panels behind
+  the text, so any picture works. `opacity` in `settings.yaml` makes the picture darker or lighter.
+- **Good to know:** it only shows the apps in `STACKS`, and the free space of the media disk if `DATA` is set. It can read the Docker socket, which gives it wide access to the
   server: don't expose it outside Tailscale.
 
 ### freshrss

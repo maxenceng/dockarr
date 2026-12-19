@@ -6,6 +6,21 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.10.0 - 2026-12-19
+
+### Changed
+
+- Homepage has a new design. Dark panels keep the text readable on any background picture, the picture itself is brighter and
+  no longer blurred, and the page uses the full width of the screen.
+- The tiles are in four groups, each with its title: Media, Everyday, Downloads and Server. Before, the download apps
+  appeared under the title Management, which was itself folded.
+- The top bar also shows the date, the time and the free space of your media disk (if `DATA` is set).
+- Names and descriptions of the tiles are corrected, and Jackett's icon is visible on the dark background.
+
+Run `task setup-config`, then `docker restart homepage`, to see it. A `custom.css` you wrote in `$CONFIG/homepage` is kept.
+If you have your own `settings.yaml` but not your own `services.yaml`, rename the groups in its `layout`: `Life Style`, `Utils`,
+`Monitoring` and `Management` are now `Everyday` and `Server`.
+
 ## 3.9.2 - 2026-12-18
 
 ### Fixed

@@ -170,7 +170,7 @@ tiles() {
   (cd "$root/config" && STACKS="$1" bash homepage-setup.sh > "$tmp/out" 2>&1) || return 1
   grep -oE '^(- |    - )[^:]+' "$CONFIG/homepage/services.yaml" | sed 's/^ *- //' | paste -sd,
 }
-expect "Homepage only shows the apps that run" "$(tiles "homepage jellyfin transmission")" "Media,JellyFin,Downloads,Transmission"
+expect "Homepage only shows the apps that run" "$(tiles "homepage jellyfin transmission")" "Media,Jellyfin,Downloads,Transmission"
 own="$tmp/own-env/homepage"; mkdir -p "$own/images/weather"
 cat > "$own/services.yaml" <<'EOF'
 - Films:

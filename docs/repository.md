@@ -76,6 +76,7 @@
 | `config/homepage/services.yaml` | The tiles. `# stack <name>` ties a tile to its stack. |
 | `config/homepage/settings.yaml` | Theme and layout |
 | `config/homepage/widgets.yaml` | The bar at the top |
+| `config/homepage/custom.css` | Dark panels that keep the text readable on any picture |
 | `config/homepage/bookmarks.yaml` | Bookmarks |
 | `config/homepage/docker.yaml` | Access to Docker |
 | `config/home-assistant-setup.sh` | Copies the Home Assistant configuration and creates the files it includes |

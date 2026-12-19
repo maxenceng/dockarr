@@ -3,12 +3,26 @@
 # https://gethomepage.dev/latest/configs/service-widgets
 
 - resources:
+    label: System
     cpu: true
     memory: true
     disk: /
+
+# only with DATA
+- resources:
+    label: Media
+    disk: /data
+# end
 
 - search:
     provider: google
     focus: true
     showSearchSuggestions: true
     target: _blank
+
+- datetime:
+    text_size: xl
+    format:
+      dateStyle: long
+      timeStyle: short
+      hourCycle: h23

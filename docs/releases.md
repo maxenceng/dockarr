@@ -6,6 +6,26 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.10.0
+
+**What changed.** Homepage has a new design. With a detailed background picture, the text was hard to read, and most group
+titles were hidden, so the download apps appeared under "Management". The tiles are now in four groups with titles, on dark
+panels, and the top bar shows the time and the free space of the media disk.
+
+**What went well**
+- The design was compared before and after on a separate Homepage, in the version used here, at desktop, laptop and phone sizes.
+- `task setup-config` now copies a `custom.css`, which could have replaced one written by hand. It keeps that one, and this was
+  tested.
+
+**What went wrong**
+- The tiles were tested with made-up answers from the apps, not with real ones. Grimmory, Jackett, FreshRSS, Tududi and
+  Speedtest Tracker weren't seen with numbers.
+- Uptime Kuma and ntfy lose the row they got in 3.8.1. They are now in the Server group, which isn't folded.
+
+**To follow up**
+- Check the tiles with numbers on a running server.
+- Nothing warns yet when a tile breaks, because Homepage hides the errors (`hideErrors`).
+
 ## 3.9.2
 
 **What changed.** The Mealie tile on Homepage works again. Newer Mealie versions need `version: 2` in its settings.

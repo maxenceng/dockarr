@@ -3,15 +3,16 @@
 # https://gethomepage.dev/latest/configs/settings
 
 title: HomeLab
+description: All the apps of this server
 background:
   image: IMAGE_PATH
-  blur: sm
-  saturate: 50
-  opacity: 50
+  opacity: 80 # the picture's: lower is darker
 
 theme: dark
 color: slate
 headerStyle: clean
+iconStyle: theme
+fullWidth: true
 target: _blank
 hideVersion: true
 hideErrors: true
@@ -26,29 +27,21 @@ quicklaunch:
 
 layout:
   Media:
+    icon: mdi-play-circle-outline
     style: row
     columns: 3
-    disableCollapse: true
-  Life Style:
+  Everyday:
+    icon: mdi-home-heart
     style: row
-    columns: 3
-    header: false
-  Management:
+    columns: 4
+  Downloads:
+    icon: mdi-tray-arrow-down
     style: row
     columns: 5
-    initiallyCollapsed: true
-  Downloads:
+  Server:
+    icon: mdi-server
     style: row
-    columns: 3
-    header: false
-  Utils:
-    style: row
-    columns: 2
-    header: false
-  Monitoring:
-    style: row
-    columns: 2
-    header: false
+    columns: 4
   Bookmarks:
     style: row
     columns: 4
