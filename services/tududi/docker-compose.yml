@@ -4,7 +4,7 @@
 services:
   tududi:
     # Stay on 1.x: 2.0 needs PostgreSQL, and the data has to be exported and imported by hand.
-    image: &tududi chrisvel/tududi:1.15.1
+    image: &tududi chrisvel/tududi:2.1.7
     container_name: tududi
     environment:
       - TZ=${TZ:?TZ is not set (see .env)}
