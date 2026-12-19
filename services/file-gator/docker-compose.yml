@@ -1,6 +1,6 @@
 services:
   file-gator:
-    image: &file-gator filegator/filegator:v7.16.9
+    image: &file-gator filegator/filegator:v8.1.1
     container_name: file-gator
     networks:
       - dockarr
