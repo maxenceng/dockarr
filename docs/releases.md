@@ -18,9 +18,12 @@ password is gone, and a one-shot `prepare` container gives the app its data fold
 - MongoDB was upgraded and put back to 8.3 under a running Komodo, on test data, and nothing was lost.
 
 **What went wrong**
-- Nothing known at the time of the release.
+- Stirling-PDF's check before the update failed once, while Komodo was updating all the apps at the same time. The app kept running
+  on its old version, and Komodo's next pass, 15 minutes later, updated it. The same check passed when run alone. The cause isn't
+  known: Komodo recorded the failure without any message.
 
 **To follow up**
+- If a check fails again during a large update, find out why its message doesn't reach Komodo's log.
 - Not tested before the release: FileGator 8 in a browser, uploads and large files; Tailscale connected to a network.
 - Komodo doesn't say that it supports MongoDB 9. Only its database driver does.
 - MongoDB keeps its data in the 8.3 format (`featureCompatibilityVersion`), which is what makes going back possible. Raise it later,
