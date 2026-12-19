@@ -6,6 +6,13 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.10.2 - 2026-12-19
+
+### Fixed
+
+- Homepage: the labels System and Media in the top bar are above their figures and aligned with them. Run `task setup-config`,
+  then `docker restart homepage`, to see it.
+
 ## 3.10.1 - 2026-12-19
 
 ### Changed

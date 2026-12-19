@@ -68,6 +68,21 @@
   #information-widgets { margin: 1rem 2.25rem 0; }
 }
 
+/* The labels of the figures (System, Media): above them, starting at the first icon */
+#information-widgets .widget-container:has(> div > .information-widget-resource) {
+  flex-direction: column-reverse;
+  flex-wrap: nowrap;
+}
+#information-widgets .widget-container > div:has(> .information-widget-resource) {
+  align-self: flex-start;
+}
+#information-widgets div:has(> .information-widget-resource) + div {
+  margin-left: 0;
+  padding-top: 0;
+  text-align: left;
+  font-weight: 500;
+}
+
 /* Group titles, directly on the image */
 .service-group-name,
 .bookmark-group-name {

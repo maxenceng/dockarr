@@ -6,6 +6,23 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.10.2
+
+**What changed.** On Homepage, the labels System and Media in the top bar are above their figures and start at the first icon.
+Homepage centres them underneath and shifts them to the right, which looked misaligned.
+
+**What went well**
+- The positions were measured on a running Homepage, in the browser only, before the release: label and icon start at the same
+  point, on a desktop and on a phone.
+
+**What went wrong**
+- The labels came with 3.10.0, and the misalignment was visible in its screenshots. It's the third release of the same design
+  in one day: looking at every part of the page first would have avoided two of them.
+
+**To follow up**
+- The styles rely on Homepage's own page structure, so a Homepage update can break them without an error. Look at the page after
+  updating it.
+
 ## 3.10.1
 
 **What changed.** On Homepage, the last row of a group fills the whole width, however many apps a server runs. The background
