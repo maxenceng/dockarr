@@ -2,28 +2,30 @@ services:
   file-gator:
     image: &file-gator filegator/filegator:v8.1.1
     container_name: file-gator
+    # www-data, as in FileGator 7, instead of the image's own 65532: existing files keep an owner it can write as.
+    user: "33:33"
     networks:
       - dockarr
+    environment:
+      # Only replaces the public default password. Once it is changed, this is ignored.
+      - FILEGATOR_ADMIN_PASSWORD=${FILEGATOR_PASSWORD:?FILEGATOR_PASSWORD is not set (see .env)}
     volumes:
-      - ${DOWNLOADS}:/var/www/filegator/repository
-      - ${CONFIG}/file-gator:/var/www/filegator/private
+      - ${DOWNLOADS}:/data/repository
+      - ${CONFIG}/file-gator:/data/private
     depends_on:
-      accounts:
+      prepare:
         condition: service_completed_successfully
     restart: always
     ports:
       - "8080:8080"
-  # Runs once before each start: gives "admin" the password from the settings, instead of the public default one.
-  accounts:
+  # Runs once before each start: Docker creates a missing directory as root, and FileGator can't write to that.
+  prepare:
     image: *file-gator
     user: root
     network_mode: none
-    entrypoint: [ "php", "/accounts.php" ]
-    environment:
-      - FILEGATOR_PASSWORD=${FILEGATOR_PASSWORD:?FILEGATOR_PASSWORD is not set (see .env)}
+    entrypoint: [ "sh", "-c", "chown -R 33:33 /data/private && chmod 750 /data/private" ]
     volumes:
-      - ./accounts.php:/accounts.php:ro
-      - ${CONFIG}/file-gator:/data
+      - ${CONFIG}/file-gator:/data/private
     restart: "no"
 networks:
   dockarr:

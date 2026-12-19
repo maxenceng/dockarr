@@ -214,8 +214,8 @@ FileGator: web file manager for `$DOWNLOADS`. [Documentation](https://docs.fileg
 - **Data:** `$CONFIG/file-gator`, with the accounts in `users.json`.
 - **First start:** log in as `admin` with `FILEGATOR_PASSWORD` ([setup.md](setup.md#for-some-apps)). `task show -- FILEGATOR_PASSWORD`
   prints it.
-- **Good to know:** to change that password, change the setting and run `task file-gator-up`. A change made in the app only
-  lasts until the next start by `task` or Komodo. Accounts you add in the app are kept as they are.
+- **Good to know:** change that password in the app. The setting only replaces the public default one, at the first start.
+  Uploads are refused when less than 10% of the disk is free: Admin → Files → Minimum free space changes that.
 
 ### speedtest-tracker
 

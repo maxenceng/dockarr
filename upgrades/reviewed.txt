@@ -10,7 +10,7 @@ binwiederhier/ntfy                                   major  2
 chrisvel/tududi                                      major  1
 cloudflare/cloudflared                               major  2026
 dbeaver/cloudbeaver                                  major  26
-filegator/filegator                                  major  7
+filegator/filegator                                  major  8
 flaresolverr/flaresolverr                            major  3
 freshrss/freshrss                                    major  1
 frooodle/s-pdf                                       major  3
@@ -32,7 +32,7 @@ linuxserver/sonarr                                   major  4
 linuxserver/speedtest-tracker                        major  1
 linuxserver/transmission                             major  4
 louislam/uptime-kuma                                 major  2
-mongo                                                minor  8.3
+mongo                                                minor  9.0
 mwader/static-ffmpeg                                 major  9
 n8nio/n8n                                            major  3
 pihole/pihole                                        minor  2026.11

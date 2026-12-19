@@ -6,6 +6,22 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## Unreleased
+
+### Changed
+
+- **FileGator** 7.16.9 → 8.1.1, a complete rewrite with a new interface. Your files, accounts and passwords are kept.
+  - Change the password of `admin` in the app from now on. `FILEGATOR_PASSWORD` only replaces the public default password, so
+    changing the setting later does nothing.
+  - Uploads are refused when less than 10% of the disk is free. To change it: Admin → Files → Minimum free space.
+  - Settings from a `configuration.php` of your own aren't read any more.
+- **MongoDB** 8.3.18 → 9.0.9, Komodo's database. Komodo doesn't update itself: run `task backup`, then `task komodo-up`.
+- **Stirling-PDF** 3.5.0 → 3.6.1, with a tool to check and fix the accessibility of a PDF.
+- **Bazarr** 1.6.2 → 1.6.3. The providers Subs4Free and Subs4Series are gone, because their sites no longer work. Its status page
+  now suggests a list of allowed host names. That is optional: without one, everything works as before.
+- **Jackett** 0.25.126 → 0.25.164: updated sites. RuDub is gone.
+- **Tailscale** 1.106.4 → 1.106.5, with security fixes. Every app with its own Tailscale address restarts once.
+
 ## 3.10.3 - 2026-12-19
 
 ### Changed

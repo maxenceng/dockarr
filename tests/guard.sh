@@ -134,8 +134,8 @@ expect "only pihole is left out of deploy-changes" "$(grep -vE "$pattern" <<< "$
 expect "only update-definitions runs the sync" \
   "$(awk '/^\[\[procedure\]\]/{ getline; name = $3 } /"RunSync"/{ print name }' "$root/komodo/procedures.toml" | tr -d '"')" "update-definitions"
 
-# The one-shot container that sets FileGator's password, like the guards below.
-expect "Komodo ignores FileGator's one-shot container" "$(grep -c '^ignore_services = \["accounts"\]' "$root/komodo/stacks/file-gator.toml")" "1"
+# The one-shot container that prepares FileGator's directory, like the guards below.
+expect "Komodo ignores FileGator's one-shot container" "$(grep -c '^ignore_services = \["prepare"\]' "$root/komodo/stacks/file-gator.toml")" "1"
 # Komodo reports a stack as unhealthy when a guard that has finished isn't in ignore_services.
 guards="$(grep -hoE '^  guard[a-z-]*:' "$root"/services/*/docker-compose.yml | tr -d ' :' | sort -u)"
 missing=""

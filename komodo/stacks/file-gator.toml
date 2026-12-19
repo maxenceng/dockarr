@@ -8,7 +8,4 @@ file_paths = ["docker-compose.yml"]
 pre_deploy.command = "../../bin/pre-deploy file-gator"
 compose_cmd_wrapper = "../../bin/with-env [[COMPOSE_COMMAND]]"
 compose_cmd_wrapper_include = ["config", "build", "pull", "up", "run"]
-config_files = [
-  { path = "accounts.php", requires = "Redeploy" },
-]
-ignore_services = ["accounts"]
+ignore_services = ["prepare"]
