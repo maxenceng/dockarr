@@ -6,6 +6,27 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.11.0
+
+**What changed.** FileGator 8, MongoDB 9 for Komodo, and small updates of Stirling-PDF, Bazarr, Jackett and Tailscale. FileGator 8
+is a rewrite without PHP, with other paths and another user, so its compose file changed with it: the script that set the
+password is gone, and a one-shot `prepare` container gives the app its data folder.
+
+**What went well**
+- The upgrade guard blocked FileGator 8 and MongoDB 9 until they were reviewed. Merged as proposed, FileGator 8 would not have worked.
+- FileGator was upgraded and put back to version 7 on test data: the accounts, passwords and files were kept both ways.
+- MongoDB was upgraded and put back to 8.3 under a running Komodo, on test data, and nothing was lost.
+
+**What went wrong**
+- Nothing known at the time of the release.
+
+**To follow up**
+- Not tested before the release: FileGator 8 in a browser, uploads and large files; Tailscale connected to a network.
+- Komodo doesn't say that it supports MongoDB 9. Only its database driver does.
+- MongoDB keeps its data in the 8.3 format (`featureCompatibilityVersion`), which is what makes going back possible. Raise it later,
+  once version 9 has proved itself.
+- Tududi stays on 1.x. Version 2 needs PostgreSQL and moving the data by hand, so it would be a major version of its own.
+
 ## 3.10.3
 
 **What changed.** Renovate can open pull requests all weekend. It was only allowed to on Saturdays before 9:00, and on

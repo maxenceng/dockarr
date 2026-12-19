@@ -6,7 +6,7 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
-## Unreleased
+## 3.11.0 - 2026-12-19
 
 ### Changed
 
