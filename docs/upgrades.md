@@ -51,8 +51,7 @@ task jellyfin-up
 
 ## Reviewing an update
 
-[Renovate](https://docs.renovatebot.com/) opens pull requests for new versions on Saturday mornings, once they are 5 days
-old. Small updates are grouped, and major ones are labelled `needs-review`.
+[Renovate](https://docs.renovatebot.com/) opens pull requests for new versions at the weekend, once they are 5 days old. Small updates are grouped, and major ones are labelled `needs-review`.
 
 In Claude Code, `/review-upgrades` reads the release notes, prepares the migration and raises the limit. By hand:
 

@@ -6,6 +6,13 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.10.3 - 2026-12-19
+
+### Changed
+
+- Renovate can propose updates all weekend, instead of only on Saturday mornings. Nothing to do on your server. It only
+  matters if you use Renovate on your own copy of this repo.
+
 ## 3.10.2 - 2026-12-19
 
 ### Fixed

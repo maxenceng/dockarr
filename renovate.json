@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "timezone": "Europe/Paris",
-  "schedule": ["* 0-8 * * 6"],
+  "schedule": ["* * * * 0,6"],
   "minimumReleaseAge": "5 days",
   "enabledManagers": ["docker-compose", "dockerfile", "github-actions"],
   "docker-compose": {

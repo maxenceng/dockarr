@@ -6,6 +6,21 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.10.3
+
+**What changed.** Renovate can open pull requests all weekend. It was only allowed to on Saturdays before 9:00, and on
+19 December that window passed without any, although updates were waiting.
+
+**What went well**
+- Renovate's own validator accepts the new schedule.
+
+**What went wrong**
+- The cause isn't confirmed. Renovate runs at times this repo doesn't control, so it probably didn't run during those hours,
+  but its logs weren't checked.
+
+**To follow up**
+- Check after the next weekend that the pull requests were opened.
+
 ## 3.10.2
 
 **What changed.** On Homepage, the labels System and Media in the top bar are above their figures and start at the first icon.
