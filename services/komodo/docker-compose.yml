@@ -17,7 +17,7 @@ services:
       - ${CONFIG}/ts/state/komodo:/var/lib/tailscale
   # Shares the sidecar's network, where Docker's DNS isn't available. Listens on loopback only.
   mongo:
-    image: mongo:8.3.18
+    image: mongo:9.0.9
     command: --quiet --wiredTigerCacheSizeGB 0.25 --bind_ip 127.0.0.1
     network_mode: service:tailscale
     container_name: komodo-mongo
