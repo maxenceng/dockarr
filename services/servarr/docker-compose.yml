@@ -125,7 +125,7 @@ services:
     volumes:
       - ${CONFIG}/prowlarr:/data
   jackett:
-    image: linuxserver/jackett:0.25.126
+    image: linuxserver/jackett:0.25.164
     container_name: jackett
     networks:
       - dockarr
@@ -148,7 +148,7 @@ services:
     ports:
       - "8191:8191"
   bazarr:
-    image: &bazarr linuxserver/bazarr:1.6.2
+    image: &bazarr linuxserver/bazarr:1.6.3
     container_name: bazarr
     networks:
       - dockarr

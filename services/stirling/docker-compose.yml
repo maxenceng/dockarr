@@ -11,7 +11,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/stirling:/var/lib/tailscale
   stirling:
-    image: &stirling frooodle/s-pdf:3.5.0
+    image: &stirling frooodle/s-pdf:3.6.1
     network_mode: service:tailscale
     container_name: stirlingpdf
     environment:
