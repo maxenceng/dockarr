@@ -173,7 +173,8 @@ Dashboard with all the apps. [Documentation](https://gethomepage.dev/)
   Then run `task setup-config`, and `docker restart homepage`. Removing one of your files there doesn't remove it from `$CONFIG`.
 - **Background:** put a picture in `homepage/images/` of the private settings repo, or straight in `$CONFIG/images`, and set
   `IMAGE_PATH` to `/images/<file>`. A WebP of 1 or 2 MB loads much faster than a large PNG. `custom.css` puts dark panels behind
-  the text, so any picture works. `opacity` in `settings.yaml` makes the picture darker or lighter.
+  the text, so any picture works. `opacity` in `settings.yaml` makes the picture darker or lighter, and `--picture-blur` in
+  `custom.css` softer or sharper.
 - **Good to know:** it only shows the apps in `STACKS`, and the free space of the media disk if `DATA` is set. It can read the Docker socket, which gives it wide access to the
   server: don't expose it outside Tailscale.
 

@@ -6,6 +6,18 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.10.1 - 2026-12-19
+
+### Changed
+
+- Homepage: the background picture is slightly blurred, so it distracts less from the tiles. To change it, set `--picture-blur`
+  in your own copy of `custom.css` ([services.md](docs/services.md#homepage)).
+
+### Fixed
+
+- Homepage: the last row of a group fills the whole width, instead of leaving a hole when the number of apps doesn't match
+  the number of columns. Run `task setup-config`, then `docker restart homepage`, to see it.
+
 ## 3.10.0 - 2026-12-19
 
 ### Changed

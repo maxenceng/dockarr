@@ -6,6 +6,24 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.10.1
+
+**What changed.** On Homepage, the last row of a group fills the whole width, however many apps a server runs. The background
+picture is slightly blurred, because a sharp one drew attention away from the tiles.
+
+**What went well**
+- Both changes were tried on a running Homepage, in the browser only, before the release. The rows were measured at desktop,
+  laptop and tablet sizes, and two strengths of blur were compared.
+- This closes a follow-up of 3.10.0: the tiles were checked with real numbers on a running server.
+
+**What went wrong**
+- 3.10.0 removed the blur and left the hole, so it needed a second release on the same day.
+
+**To follow up**
+- Jackett, FreshRSS and Speedtest Tracker still haven't been seen with numbers: that server has no password set for Jackett and
+  doesn't run the other two.
+- Nothing warns yet when a tile breaks, because Homepage hides the errors (`hideErrors`).
+
 ## 3.10.0
 
 **What changed.** Homepage has a new design. With a detailed background picture, the text was hard to read, and most group
@@ -21,6 +39,8 @@ panels, and the top bar shows the time and the free space of the media disk.
 - The tiles were tested with made-up answers from the apps, not with real ones. Grimmory, Jackett, FreshRSS, Tududi and
   Speedtest Tracker weren't seen with numbers.
 - Uptime Kuma and ntfy lose the row they got in 3.8.1. They are now in the Server group, which isn't folded.
+- Found after the release: nine apps in rows of five left a hole in the Downloads group. It was visible in the test
+  screenshots and wasn't treated as a problem. Fixed in 3.10.1.
 
 **To follow up**
 - Check the tiles with numbers on a running server.

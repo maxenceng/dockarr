@@ -5,6 +5,13 @@
   --panel: rgb(17 18 32 / 0.78);
   --panel-hover: rgb(34 35 58 / 0.88);
   --line: rgb(255 255 255 / 0.1);
+  --picture-blur: 3px; /* 0 for a sharp picture */
+}
+
+/* Slightly larger than the screen, so the blur doesn't show at the edges */
+#background {
+  filter: blur(var(--picture-blur));
+  transform: scale(1.02);
 }
 
 /* Tiles and bookmarks */
@@ -18,6 +25,26 @@
 .service-card:hover,
 .bookmark > a:hover {
   background: var(--panel-hover) !important;
+}
+
+/* The last row of a group stretches to the full width, however many apps you run */
+@media (min-width: 768px) {
+  .services-list { --columns: 2; display: flex; flex-wrap: wrap; }
+  .services-list > .service {
+    /* 0.5rem is the gap; 1px less, so rounding never pushes a tile to the next row */
+    flex: 1 1 calc((100% - (var(--columns) - 1) * 0.5rem) / var(--columns) - 1px);
+    min-width: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .services-list[class*="lg:grid-cols-1"] { --columns: 1; }
+  .services-list[class*="lg:grid-cols-2"] { --columns: 2; }
+  .services-list[class*="lg:grid-cols-3"] { --columns: 3; }
+  .services-list[class*="lg:grid-cols-4"] { --columns: 4; }
+  .services-list[class*="lg:grid-cols-5"] { --columns: 5; }
+  .services-list[class*="lg:grid-cols-6"] { --columns: 6; }
+  .services-list[class*="lg:grid-cols-7"] { --columns: 7; }
+  .services-list[class*="lg:grid-cols-8"] { --columns: 8; }
 }
 
 /* The numbers in a tile */
