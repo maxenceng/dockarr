@@ -6,6 +6,17 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.12.0 - 2026-12-22
+
+### Added
+
+- `task clean-torrents` frees disk space in Transmission. It removes every public torrent, and the private ones added more than
+  6 months ago, with their `.torrent` file and their data in `$DOWNLOADS`. It only removes finished torrents. If a torrent came
+  from Sonarr or Radarr, it waits until the file is imported into your library. Run `task clean-torrents -- --dry-run` first
+  to see what it would remove, then `task clean-torrents -- --install` to run it on the 1st of every month. You can change the
+  6 months with `TORRENTS_PRIVATE_DAYS`. Optional: `UPTIME_KUMA_PUSH_TORRENTS` alerts you when it stops running
+  ([monitoring.md](docs/monitoring.md#old-torrents)).
+
 ## 3.11.0 - 2026-12-20
 
 ### Changed

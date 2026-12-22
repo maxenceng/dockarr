@@ -6,6 +6,28 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.12.0
+
+**What changed.** `task clean-torrents` removes the public torrents and the private ones older than 6 months from Transmission,
+with their files, and can run every month. It was done twice by hand before. Each time, the same steps came back: list the
+torrents, check with Sonarr and Radarr that each one was imported, then remove them with their data. The script repeats them.
+
+**What went well**
+- The rules come from the two cleanups done by hand, including the check that each torrent was imported first, which is what
+  makes removing the data safe.
+- Tested against a fake Transmission and a fake Sonarr: which torrents are picked, a torrent grabbed but not imported is kept,
+  `--dry-run` changes nothing, a Sonarr that doesn't answer keeps its torrents and makes the job fail, a wrong Transmission
+  password stops it before anything is removed.
+
+**What went wrong**
+- The first test run failed because the fake Transmission expected the wrong password, an error in the test and not in the script.
+- Not tested before the release: a real Transmission, Sonarr and Radarr. The first run on a server is a `--dry-run`.
+
+**To follow up**
+- A torrent that Shelfmark or another app finished just before the monthly run is removed straight away, perhaps before that
+  app copied it. Sonarr and Radarr are checked, other apps aren't.
+- The addresses of Sonarr and Radarr are the ports of the servarr stack on the same server. Another setup isn't supported.
+
 ## 3.11.0
 
 **What changed.** FileGator 8, MongoDB 9 for Komodo, and small updates of Stirling-PDF, Bazarr, Jackett and Tailscale. FileGator 8

@@ -1,0 +1,98 @@
+#!/bin/bash
+# Removes finished torrents from Transmission, with their .torrent file and their data in $DOWNLOADS:
+# every public torrent, and the private ones added more than 6 months ago (TORRENTS_PRIVATE_DAYS, default 183).
+# A torrent that Sonarr or Radarr downloaded is kept until it has been imported into the library.
+#   bin/clean-torrents             now
+#   bin/clean-torrents --dry-run   only list what would be removed
+#   bin/clean-torrents --install   on the 1st of every month at 06:00 (user crontab)
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+if [ "${1:-}" = --install ]; then
+  log="$HOME/.local/state/dockarr-torrents.log"
+  mkdir -p "$(dirname "$log")"
+  { crontab -l 2>/dev/null | grep -v '# dockarr-torrents$' || true
+    echo "0 6 1 * * '$ROOT/bin/clean-torrents' > '$log' 2>&1 # dockarr-torrents"; } | crontab -
+  info "installed: on the 1st of every month at 06:00, last run logged in $log"
+  exit 0
+fi
+need_env "$@"
+case "${1:-}" in ''|--dry-run) ;; *) die "usage: bin/clean-torrents [--dry-run | --install]" ;; esac
+command -v jq > /dev/null || die "jq is missing. Install it with: sudo apt install jq"
+running transmission || die "transmission is not running"
+
+days="${TORRENTS_PRIVATE_DAYS:-183}"
+[[ "$days" =~ ^[0-9]+$ ]] || die "TORRENTS_PRIVATE_DAYS must be a number of days, got: $days"
+# The ports published by the stacks, so the addresses in the settings (made for a browser) don't matter here.
+transmission=http://127.0.0.1:9091/transmission/rpc
+arrs=("SONARR_KEY 8989" "SONARR_ANIME_KEY 9989" "RADARR_KEY 7878" "RADARR_ANIME_KEY 8878")
+
+# The passwords go through a file descriptor so they don't show in the process list.
+transmission_auth() {
+  local key="${TRANSMISSION_KEY:-}"
+  [ -n "$key" ] || return 0
+  key="${key//\\/\\\\}"; key="${key//\"/\\\"}"
+  printf 'user = ":%s"\n' "$key"
+}
+# Transmission answers 409 with a session id first, to be sent back with each request.
+session="$(curl -sS -m 20 -o /dev/null -D - -K <(transmission_auth) "$transmission" \
+  | tr -d '\r' | awk -F': ' 'tolower($1) == "x-transmission-session-id" { print $2 }')"
+[ -n "$session" ] || die "Transmission didn't answer at $transmission, or TRANSMISSION_KEY is wrong"
+rpc() {
+  curl -fsS -m 300 -H "X-Transmission-Session-Id: $session" -K <(transmission_auth) -d @- "$transmission" <<< "$1"
+}
+
+# imported <hash>: whether the torrent can go, as far as Sonarr and Radarr know. Prints the reason when it can't.
+imported() {
+  local entry setting port events grabbed=""
+  for entry in "${arrs[@]}"; do
+    read -r setting port <<< "$entry"
+    [ -n "${!setting:-}" ] || continue
+    if ! events="$(curl -fsS -m 30 -K - "http://127.0.0.1:$port/api/v3/history?downloadId=${1^^}&pageSize=100" \
+      <<< "header = \"X-Api-Key: ${!setting}\"" 2>/dev/null \
+      | jq -r '(if type == "object" then .records else . end)[].eventType')"; then
+      echo "${setting%_KEY} didn't answer"; return 1
+    fi
+    grep -qx downloadFolderImported <<< "$events" && return 0
+    if [ -n "$events" ]; then grabbed="${setting%_KEY}"; fi
+  done
+  # Downloaded by Sonarr or Radarr, and not imported: its data may be the only copy.
+  if [ -n "$grabbed" ]; then echo "not imported by $grabbed yet"; return 1; fi
+  # Not theirs, added by hand or by another app: nothing to check.
+  return 0
+}
+
+info "$(date '+%F %T') torrents that are public, or private and added more than $days days ago"
+# Finished ones only: one still downloading is left alone.
+candidates="$(rpc '{"method":"torrent-get","arguments":{"fields":["hashString","name","isPrivate","addedDate","totalSize","percentDone"]}}' \
+  | jq -r --argjson before "$(( $(date +%s) - days * 86400 ))" '
+    .arguments.torrents[] | select(.percentDone == 1 and ((.isPrivate | not) or .addedDate < $before))
+    | [.hashString, .totalSize, (if .isPrivate then "private" else "public" end), (.addedDate | strftime("%F")),
+       (.totalSize / 1e8 | round / 10 | tostring), .name] | @tsv')"
+
+remove=(); size=0; kept=0; silent=0
+while IFS=$'\t' read -r hash bytes kind added gb name; do
+  [ -n "$hash" ] || continue
+  if why="$(imported "$hash")"; then
+    printf '  remove  %-7s added %s  %6s GB  %s\n' "$kind" "$added" "$gb" "$name"
+    remove+=("$hash"); size=$(( size + bytes ))
+  else
+    printf '  keep    %-7s added %s  %s: %s\n' "$kind" "$added" "$name" "$why"
+    kept=$(( kept + 1 ))
+    if [[ "$why" == *"didn't answer" ]]; then silent=$(( silent + 1 )); fi
+  fi
+done <<< "$candidates"
+
+summary="${#remove[@]} torrents, $(( size / 1000000000 )) GB"
+if [ "${1:-}" = --dry-run ]; then
+  info "would remove $summary, would keep $kept (nothing changed)"
+  exit 0
+fi
+if [ ${#remove[@]} -gt 0 ]; then
+  rpc "$(jq -cn '{method: "torrent-remove", arguments: {ids: $ARGS.positional, "delete-local-data": true}}' --args "${remove[@]}")" \
+    | jq -e '.result == "success"' > /dev/null || die "Transmission refused to remove the torrents"
+fi
+info "removed $summary, kept $kept"
+# No report to Uptime Kuma, so a wrong API key doesn't keep every torrent forever without anyone noticing.
+[ "$silent" -eq 0 ] || die "$silent torrents kept because Sonarr or Radarr didn't answer: check their API keys"
+heartbeat UPTIME_KUMA_PUSH_TORRENTS

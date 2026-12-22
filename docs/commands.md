@@ -29,6 +29,7 @@ Run them from the repo's directory. `task` alone lists them. Options for a comma
 | `task backup -- --list` | Lists the backups. |
 | `task disks` | Shows the health of the disks and the free space. `-- --install` checks every day and alerts you ([monitoring.md](monitoring.md#disks)). |
 | `task cleanup` | Removes unused Docker images and build cache older than a week. `-- --install` does it every Sunday. |
+| `task clean-torrents` | Removes the public torrents and the private ones older than 6 months from Transmission, with their files. `-- --dry-run` only lists them, `-- --install` does it every month ([monitoring.md](monitoring.md#old-torrents)). |
 | `task restore -- <directory> [snapshot]` | Extracts a directory of `$CONFIG` from the latest backup, or from the given one. Changes nothing live. |
 
 ## Optional features

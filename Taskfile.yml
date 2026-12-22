@@ -59,6 +59,10 @@ tasks:
     desc: 'Remove unused Docker images and build cache older than a week (add -- --install to do it every Sunday)'
     cmd: bin/cleanup {{.CLI_ARGS}}
 
+  clean-torrents:
+    desc: 'Remove public torrents and private ones older than 6 months, with their files (-- --dry-run to list them, -- --install for every month)'
+    cmd: bin/clean-torrents {{.CLI_ARGS}}
+
   restore:
     desc: 'Extract an app directory from a backup, next to the live data (task restore -- vaultwarden)'
     cmd: bin/restore {{.CLI_ARGS}}

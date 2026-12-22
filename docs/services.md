@@ -104,6 +104,8 @@ Downloads torrents, only through the VPN. [Transmission](https://transmissionbt.
 - **Data:** `$CONFIG/transmission` and `$CONFIG/gluetun`. Downloads go to `$DOWNLOADS`.
 - **Settings:** the `GLUETUN_` ones ([setup.md](setup.md#for-some-apps)).
 - **Ports:** 9091 (web page) and 51413 (torrents). 8888 and 8388 are for Gluetun's proxies, which are off by default.
+- **Good to know:** `task clean-torrents` removes the public torrents and the private ones older than 6 months, with their
+  files ([monitoring.md](monitoring.md#old-torrents)).
 
 ## Books
 

@@ -28,6 +28,7 @@ address) in your settings:
 | Nightly backup | `UPTIME_KUMA_PUSH_BACKUP` | 25 hours, `90000` seconds |
 | Daily disk check | `UPTIME_KUMA_PUSH_DISKS` | 25 hours, `90000` seconds |
 | Weekly cleanup | `UPTIME_KUMA_PUSH_CLEANUP` | 7 days and 1 hour, `608400` seconds |
+| Monthly torrent cleanup | `UPTIME_KUMA_PUSH_TORRENTS` | 32 days, `2764800` seconds |
 
 The scripts reach Uptime Kuma at `http://127.0.0.1:3001`. A failed backup or disk problem is still sent straight away, and
 the push check adds a second alert once the report is late.
@@ -70,3 +71,25 @@ The limit applies to containers created afterwards, so to each app at its next u
 ```json
 { "log-driver": "local", "log-opts": { "max-size": "20m", "max-file": "3" } }
 ```
+
+## Old torrents
+
+```sh
+task clean-torrents -- --dry-run   # list what would be removed, change nothing
+task clean-torrents                # now
+task clean-torrents -- --install   # on the 1st of every month at 06:00
+```
+
+It removes from Transmission every public torrent, and the private ones added more than 6 months ago (`TORRENTS_PRIVATE_DAYS`,
+`183` days). Their `.torrent` file and their data in `$DOWNLOADS` are deleted with them. Private torrents added since then
+keep seeding, which private trackers expect.
+
+- **Only finished torrents.** One that is still downloading, or stopped halfway, is left alone.
+- **Imported first.** For each torrent, it asks every Sonarr and Radarr whose API key is set. One they downloaded but haven't
+  imported into the library yet is kept, since its data may be the only copy. A torrent they don't know, added by hand or by
+  Shelfmark, is removed without this check.
+- **If Sonarr or Radarr doesn't answer**, the torrents it might know are kept, and the job ends with an error. It then doesn't
+  report to Uptime Kuma, so you hear about it.
+
+It reaches Transmission at `http://127.0.0.1:9091`, with `TRANSMISSION_KEY` as its password, and the four Sonarr and Radarr at
+their ports on this server. The last run is logged in `~/.local/state/dockarr-torrents.log`.

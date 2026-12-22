@@ -40,7 +40,7 @@ task start            # every app except the optional ones, or the ones listed i
 | [Backups](docs/backups.md) | Nightly backups and how to restore them |
 | [Encrypted secrets](docs/secrets.md) | Optional: settings in a private repo instead of `.env` |
 | [Komodo](docs/komodo.md) | Optional: automatic deployment from git |
-| [Alerts and maintenance](docs/monitoring.md) | Optional: phone alerts, disk checks and cleanup |
+| [Alerts and maintenance](docs/monitoring.md) | Optional: phone alerts, disk checks, cleanup of Docker and old torrents |
 | [Repository](docs/repository.md) | Every file, tests and releases |
 | [Contributing](CONTRIBUTING.md) | How to add or suggest an app |
 | [Release reports](docs/releases.md) | How each release went, and what went wrong |
