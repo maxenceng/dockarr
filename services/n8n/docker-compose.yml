@@ -33,7 +33,7 @@ services:
       - ${CONFIG}/ts/state/n8n:/var/lib/tailscale
   n8n:
     <<: *app
-    image: &n8n n8nio/n8n:3.6.4
+    image: &n8n n8nio/n8n:3.7.4
     profiles: [ n8n ]
   n8n-ffmpeg:
     <<: *app

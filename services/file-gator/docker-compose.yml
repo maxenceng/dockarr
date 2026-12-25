@@ -1,6 +1,6 @@
 services:
   file-gator:
-    image: &file-gator filegator/filegator:v8.1.1
+    image: &file-gator filegator/filegator:v8.1.7
     container_name: file-gator
     # www-data, as in FileGator 7, instead of the image's own 65532: existing files keep an owner it can write as.
     user: "33:33"

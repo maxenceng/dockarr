@@ -125,7 +125,7 @@ services:
     volumes:
       - ${CONFIG}/prowlarr:/data
   jackett:
-    image: linuxserver/jackett:0.25.164
+    image: linuxserver/jackett:0.25.225
     container_name: jackett
     networks:
       - dockarr

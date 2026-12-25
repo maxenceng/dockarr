@@ -4,7 +4,7 @@
 # (Relative paths here resolve against this directory.)
 services:
   guard:
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     entrypoint: [ "sh", "/upgrades/guard.sh" ]
     network_mode: none
     environment:
