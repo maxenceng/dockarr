@@ -27,7 +27,7 @@ ensure_dir() {
   local dir
   for dir in "$@"; do
     mkdir -p "$dir" 2>/dev/null && [ -w "$dir" ] && continue
-    docker run --rm --network none -v "$dir:/dir" alpine:3.25.0 chown "$(id -u):$(id -g)" /dir
+    docker run --rm --network none -v "$dir:/dir" alpine:3.25.1 chown "$(id -u):$(id -g)" /dir
   done
 }
 

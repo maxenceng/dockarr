@@ -6,6 +6,35 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## Unreleased
+
+### Security
+
+These updates fix published vulnerabilities, so don't wait too long to install them:
+
+- **Pi-hole** 2026.11.0 → 2026.12.0. Among others, anyone who could open its page could stop it, and your DNS with it. Your
+  lists and settings are kept.
+  - If you pause blocking for a while and Pi-hole restarts, blocking is on again. Before, it could stay off for good.
+  - Its page can show the old version number for up to a day. `docker exec pihole pihole updatechecker` corrects it.
+- **Qdrant** 1.20.3 → 1.21.0. Your data is kept, and nothing is rebuilt.
+  - It refuses vectors with invalid numbers (NaN or infinite).
+  - If you use its Greek word stemming, recreate those text indexes
+    ([upgrade guide](https://qdrant.tech/documentation/upgrades/#upgrading-to-v121)).
+  - The update is refused from Qdrant 1.19 or older, because Qdrant can't skip a version. The message says what to do.
+- **CloudBeaver** 26.3.0 → 26.3.1.
+
+### Changed
+
+- **n8n** 3.6.4 → 3.7.4. Its MongoDB nodes no longer work with MongoDB 4.2 or older. The update changes n8n's database, so going
+  back takes `task rollback -- n8n`.
+- **cloudflared** 2026.12.0 → 2026.12.2. It needs TLS 1.3 to reach Cloudflare, which only matters if a firewall or proxy
+  inspects your server's connections.
+- **FileGator** 8.1.1 → 8.1.7. An account that can upload but not write can no longer replace an existing file.
+- **Jackett** 0.25.164 → 0.25.232: updated sites. AstraTorrent, AlingPT, TR4KER, TorrentProject2 and Deep Water are gone.
+- **Stirling-PDF** 3.6.1 → 3.6.2: repairs more broken files, and can add a table of contents when merging.
+- **Tailscale** 1.106.5 → 1.106.6. Every app with its own Tailscale address restarts once.
+- A rebuilt **Jellyfin** 12.4 image, and Alpine 3.25.0 → 3.25.1 for this repo's own tools: nothing to change.
+
 ## 3.12.0 - 2026-12-22
 
 ### Added

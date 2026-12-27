@@ -58,7 +58,7 @@
 | `upgrades/check-reviewed` | Compares the images in the repo with that list |
 | `upgrades/guard.sh` | What the guard container runs |
 | `upgrades/lib.sh` | Version comparison |
-| `upgrades/apps/home-assistant.sh`, `upgrades/apps/jellyfin.sh`, `upgrades/apps/n8n.sh` | Checks, migrations and backup exclusions of one app |
+| `upgrades/apps/home-assistant.sh`, `upgrades/apps/jellyfin.sh`, `upgrades/apps/n8n.sh`, `upgrades/apps/qdrant.sh` | Checks, migrations and backup exclusions of one app |
 
 ### `backup/`: the image used by the backups
 

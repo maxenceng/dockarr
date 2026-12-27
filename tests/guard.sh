@@ -15,7 +15,7 @@ pass() { echo "ok    $*"; }
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
 cleanup() {
   docker compose -f "$tmp/repo/services/fake/docker-compose.yml" down -v --timeout 1 > /dev/null 2>&1 || true
-  docker run --rm -v "$tmp:/tmp/t" alpine:3.25.0 sh -c 'rm -rf /tmp/t/*' > /dev/null 2>&1 || true
+  docker run --rm -v "$tmp:/tmp/t" alpine:3.25.1 sh -c 'rm -rf /tmp/t/*' > /dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -83,7 +83,7 @@ expect() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1: expected '$3', got
 stack 3.22.0; deploy && code=0 || code=$?
 expect "new install starts" "$code $(image) $(backups)" "0 alpine:3.22.0 true 0"
 
-mkdir -p "$CONFIG/fake/cache" 2>/dev/null || docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.0 mkdir -p /d/cache
+mkdir -p "$CONFIG/fake/cache" 2>/dev/null || docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.1 mkdir -p /d/cache
 stack 3.23.0; deploy && code=0 || code=$?
 expect "upgrade backs up, migrates while stopped, starts" "$code $(image) $(backups) $(cat "$CONFIG/fake/migrations")" "0 alpine:3.23.0 true 1 3.22.0>3.23.0"
 if grep -q cache <<< "$(tar tzf "$(find "$BACKUPS/upgrades" -name 'fake-3.22.0-*')")"; then fail "cache is in the backup"; else pass "backup leaves the cache out"; fi
@@ -98,12 +98,12 @@ expect "unreviewed version refused, old one keeps running" "$code $(image)" "1 a
 stack 3.22.0; deploy && code=0 || code=$?
 expect "downgrade refused, current one keeps running" "$code $(image)" "1 alpine:3.23.0 true"
 
-docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.0 touch /d/refuse
+docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.1 touch /d/refuse
 stack 3.24.0; deploy && code=0 || code=$?
 expect "app hook can refuse, old one keeps running" "$code $(image)" "1 alpine:3.23.0 true"
-docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.0 rm /d/refuse
+docker run --rm -v "$CONFIG/fake:/d" alpine:3.25.1 rm /d/refuse
 
-rm -f "$CONFIG/.upgrades/fake" 2>/dev/null || docker run --rm -v "$CONFIG/.upgrades:/s" alpine:3.25.0 rm /s/fake
+rm -f "$CONFIG/.upgrades/fake" 2>/dev/null || docker run --rm -v "$CONFIG/.upgrades:/s" alpine:3.25.1 rm /s/fake
 deploy && code=0 || code=$?
 expect "existing app without a recorded version is detected" "$code $(image) $(backups)" "0 alpine:3.24.0 true 2"
 

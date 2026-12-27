@@ -35,8 +35,8 @@ louislam/uptime-kuma                                 major  2
 mongo                                                minor  9.0
 mwader/static-ffmpeg                                 major  9
 n8nio/n8n                                            major  3
-pihole/pihole                                        minor  2026.11
-qdrant/qdrant                                        minor  1.20
+pihole/pihole                                        minor  2026.12
+qdrant/qdrant                                        minor  1.21
 qmcgaw/gluetun                                       minor  3.41
 restic/restic                                        minor  0.20
 tailscale/tailscale                                  major  1

@@ -32,7 +32,7 @@ read -r -p "Continue? [y/N] " answer
 [[ "$answer" =~ ^[Yy]$ ]] || die "aborted"
 
 docker compose -f "$compose" stop "$service"
-docker run --rm --network none -v "$(dirname "$data"):/parent" -v "$backups:/backup:ro" alpine:3.25.0 sh -euc '
+docker run --rm --network none -v "$(dirname "$data"):/parent" -v "$backups:/backup:ro" alpine:3.25.1 sh -euc '
   rm -rf "/parent/$1.before-rollback"
   mkdir "/parent/$1.restored"
   tar xzf "/backup/$2" -C "/parent/$1.restored"
@@ -40,6 +40,6 @@ docker run --rm --network none -v "$(dirname "$data"):/parent" -v "$backups:/bac
   chmod "$(stat -c %a "/parent/$1")" "/parent/$1.restored"
   mv "/parent/$1" "/parent/$1.before-rollback"
   mv "/parent/$1.restored" "/parent/$1"' _ "$(basename "$data")" "$(basename "$file")"
-docker run --rm --network none -v "$CONFIG/.upgrades:/state" alpine:3.25.0 sh -c 'echo "$2" > "/state/$1"' _ "$app" "$tag"
+docker run --rm --network none -v "$CONFIG/.upgrades:/state" alpine:3.25.1 sh -c 'echo "$2" > "/state/$1"' _ "$app" "$tag"
 echo "Restored. Now put $tag back in $compose, commit, and deploy the stack."
 if [ "$app" = grimmory ]; then echo "Its database dump is in $backups/databases/grimmory.sql.gz (restore it too)."; fi
