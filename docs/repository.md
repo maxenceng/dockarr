@@ -9,6 +9,8 @@
 | `README.md` | Overview and quick start |
 | `CONTRIBUTING.md` | How to add or suggest an app |
 | `CHANGELOG.md` | What changed in each version, for people who run it. Releases are made from it. |
+| `LICENSE` | The MIT license |
+| `NOTICE.md` | The projects some Compose files started from, and their licenses |
 | `CLAUDE.md` | Rules for Claude Code in this repo |
 | `Taskfile.yml` | The `task` commands ([commands.md](commands.md)) |
 | `.env.example`, `.homepage.env.example` | Templates for the settings ([setup.md](setup.md)) |

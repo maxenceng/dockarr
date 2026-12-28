@@ -47,3 +47,8 @@ task start            # every app except the optional ones, or the ones listed i
 
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md) and the
 [releases](https://github.com/maxenceng/dockarr/releases). Read "Before updating" before each `git pull`.
+
+## License
+
+[MIT](LICENSE): use it, change it and share it, as long as you keep the copyright notice. Parts that come from other projects are
+listed in [NOTICE.md](NOTICE.md).

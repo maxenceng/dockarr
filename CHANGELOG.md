@@ -6,6 +6,13 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## Unreleased
+
+### Added
+
+- A license: dockarr is now under the [MIT license](LICENSE), so you can use, change and share it freely. The projects that some
+  Compose files started from are listed in [NOTICE.md](NOTICE.md). Nothing changes on your server.
+
 ## 3.13.1 - 2026-12-28
 
 ### Fixed

@@ -13,6 +13,8 @@ Want another app in dockarr, or a fix? There are two ways:
   `.env` or your [private settings repo](docs/secrets.md).
 - **New apps are optional**: they only run on servers that list them in `STACKS`. An app that runs for everyone is something to
   agree on first, in an issue.
+- **License.** What you contribute is shared under this repo's [MIT license](LICENSE). If your Compose file started from another
+  project's, name it on the first line and add it to [NOTICE.md](NOTICE.md).
 - **One app per pull request.** It's easier to check, and one can be merged without waiting for the other.
 - Choose apps that are still maintained and have a Docker image with version numbers, if possible the official one.
 
