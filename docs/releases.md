@@ -6,6 +6,21 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.13.2
+
+**What changed.** The repo has a license, MIT. Until now anyone could read it, but nothing gave them the right to reuse it.
+
+**What went well**
+- Each Compose file already named the project it started from, so crediting them in `NOTICE.md` was quick.
+
+**What went wrong**
+- The repo was public without a license, and used MIT examples without their copyright notices. Both should have been there from the
+  start.
+
+**To follow up**
+- The Compose files of Komodo, Grimmory and FreshRSS started from GPL and AGPL projects. `NOTICE.md` says that those parts keep their
+  license. Rewriting them from scratch would settle the question.
+
 ## 3.13.1
 
 **What changed.** The database dump made before an update waits for a database that is restarting, instead of failing. This is the
