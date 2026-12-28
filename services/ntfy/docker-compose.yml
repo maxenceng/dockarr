@@ -16,7 +16,7 @@ services:
       - ./config:/config
       - ${CONFIG}/ts/state/ntfy:/var/lib/tailscale
   ntfy:
-    image: &ntfy binwiederhier/ntfy:v2.38.4
+    image: &ntfy binwiederhier/ntfy:v2.39.0
     command: serve
     init: true
     network_mode: service:tailscale

@@ -98,7 +98,7 @@ services:
   # Only started when PROWLARR_STACK=servarr (the default); the Taskfile enables this profile.
   # With PROWLARR_STACK=prowlarr, services/prowlarr runs it behind Tailscale instead.
   prowlarr:
-    image: &prowlarr linuxserver/prowlarr:3.1.0
+    image: &prowlarr linuxserver/prowlarr:3.2.1
     profiles: [prowlarr]
     container_name: prowlarr
     networks:
@@ -125,7 +125,7 @@ services:
     volumes:
       - ${CONFIG}/prowlarr:/data
   jackett:
-    image: linuxserver/jackett:0.25.232
+    image: linuxserver/jackett:0.25.242
     container_name: jackett
     networks:
       - dockarr
