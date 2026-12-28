@@ -21,10 +21,15 @@ from 1.19 or older.
 **What went wrong**
 - After its update, Pi-hole showed the old version number in the test, although the new one was running. It keeps that number for
   up to a day. The changelog says how to correct it.
+- With Komodo, Qdrant, n8n and Stirling-PDF weren't updated by the first pass, only by the next one, 15 minutes later. They kept
+  running on their old versions in between. Stirling-PDF did the same in 3.11.0. The cause isn't known: Komodo's log hasn't been
+  read yet.
+- n8n was unavailable for almost 3 minutes during its update, much longer than on the nearly empty test data.
 
 **To follow up**
 - Not tested before the release: cloudflared with a working tunnel, Tailscale connected to a network, logging in to FileGator
   8.1.7, the Homepage tiles. CloudBeaver, Jackett, Stirling-PDF and Jellyfin were only started as new installs.
+- Find out why some apps need a second pass when many are updated at once. It has now happened in two releases.
 - Qdrant 1.22 will have an image without a shell. Nothing here uses it today, but a healthcheck would.
 
 ## 3.12.0
