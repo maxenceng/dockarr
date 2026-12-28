@@ -6,6 +6,24 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.13.1
+
+**What changed.** The database dump made before an update waits for a database that is restarting, instead of failing. This is the
+most likely reason why some apps needed a second pass in 3.11.0 and 3.13.0.
+
+**What went well**
+- The failure was reproduced with a real MariaDB that was restarting. With the fix, the same dump waits and is complete.
+- The tests now cover a database that comes back, and one that never does.
+
+**What went wrong**
+- The cause is deduced from the times on a server and from that test, not read in a log: Komodo's container log was lost when Komodo
+  was updated, before anyone had read it.
+
+**To follow up**
+- At the next release that updates Tailscale and other apps together, check that everything goes through at the first pass.
+- Read Komodo's log before updating Komodo.
+- Not tested: a Komodo database that restarts during its dump. It uses the same code.
+
 ## 3.13.0
 
 **What changed.** Security updates for Pi-hole, Qdrant and CloudBeaver, and updates of n8n, cloudflared, FileGator, Jackett,
@@ -22,14 +40,14 @@ from 1.19 or older.
 - After its update, Pi-hole showed the old version number in the test, although the new one was running. It keeps that number for
   up to a day. The changelog says how to correct it.
 - With Komodo, Qdrant, n8n and Stirling-PDF weren't updated by the first pass, only by the next one, 15 minutes later. They kept
-  running on their old versions in between. Stirling-PDF did the same in 3.11.0. The cause isn't known: Komodo's log hasn't been
-  read yet.
-- n8n was unavailable for almost 3 minutes during its update, much longer than on the nearly empty test data.
+  running on their old versions in between. Stirling-PDF did the same in 3.11.0. The most likely cause, fixed in 3.13.1: their
+  check saves Grimmory's database, which was itself restarting for the Tailscale update.
+- n8n was unavailable for almost 3 minutes during its update, much longer than on the nearly empty test data. The backup of its
+  data before the update took about half of that.
 
 **To follow up**
 - Not tested before the release: cloudflared with a working tunnel, Tailscale connected to a network, logging in to FileGator
   8.1.7, the Homepage tiles. CloudBeaver, Jackett, Stirling-PDF and Jellyfin were only started as new installs.
-- Find out why some apps need a second pass when many are updated at once. It has now happened in two releases.
 - Qdrant 1.22 will have an image without a shell. Nothing here uses it today, but a healthcheck would.
 
 ## 3.12.0

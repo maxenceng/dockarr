@@ -6,6 +6,14 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.13.1 - 2026-12-28
+
+### Fixed
+
+- When many apps were updated at once, some updates could fail and only go through at the next try. Before an app changes version,
+  Grimmory's and Komodo's databases are saved, and this failed if one of them was restarting. It now tries again for about
+  2 minutes. The nightly backup does the same. Nothing to do on your server, and no app restarts.
+
 ## 3.13.0 - 2026-12-28
 
 ### Security

@@ -116,6 +116,7 @@ expect "old version starts after a rollback" "$code $(image)" "0 alpine:3.23.0 t
 dump() { (
   . "$root/bin/lib.sh"
   running() { [ "$1" = komodo-mongo ]; }
+  # shellcheck disable=SC2329  # called by dump_databases
   docker() { echo start; sleep 1; echo end; }
   dump_databases "$tmp/dumps"
 ) }
@@ -123,6 +124,21 @@ dump 2> "$tmp/out" & first=$!
 dump 2>> "$tmp/out" && code=0 || code=$?
 wait "$first" || code=1
 expect "parallel database dumps don't collide" "$code $(tr '\n' ' ' < "$tmp/dumps/komodo.archive.gz")" "0 start end "
+
+# An update can restart a database while another stack dumps it.
+flaky() { ( # flaky <failures before the database answers>
+  . "$root/bin/lib.sh"
+  running() { [ "$1" = grimmory-mariadb ]; }
+  sleep() { :; }
+  # shellcheck disable=SC2329  # called by dump_databases
+  docker() { echo x >> "$tmp/attempts"; echo partial; [ "$(wc -l < "$tmp/attempts")" -gt "$failures_first" ]; }
+  failures_first="$1"; rm -rf "$tmp/attempts" "$tmp/flaky"
+  dump_databases "$tmp/flaky"
+) }
+flaky 3 2> "$tmp/out" && code=0 || code=$?
+expect "a dump waits for a database that restarts" "$code $(wc -l < "$tmp/attempts") $(gunzip -c "$tmp/flaky/grimmory.sql.gz")" "0 4 partial"
+flaky 99 2> "$tmp/out" && code=0 || code=$?
+expect "a dump that keeps failing is an error" "$code $(wc -l < "$tmp/attempts") $(ls "$tmp/flaky")" "1 25 grimmory.sql.gz.part"
 
 # Pi-hole has its own procedure, every other stack must match the pattern of deploy-changes.
 pattern="$(sed -nE "s/.*pattern = '\\\\(.*)\\\\'.*/\\1/p" "$root/komodo/procedures.toml")"

@@ -71,20 +71,38 @@ dump_databases() {
   ) 8> "$1/.lock"
 }
 
+# with_retries <command>...: tries again for about 2 minutes. An update can restart a database while another stack dumps it.
+with_retries() {
+  local attempt
+  for attempt in {1..25}; do
+    if "$@"; then return 0; fi
+    [ "$attempt" = 25 ] || { echo "==> $1 failed, the database may be restarting. Trying again in 5 seconds." >&2; sleep 5; }
+  done
+  die "$1 still fails after $attempt attempts"
+}
+
+dump_grimmory() {
+  # shellcheck disable=SC2016  # expanded inside the container
+  docker exec grimmory-mariadb sh -c \
+    'MYSQL_PWD="$MYSQL_PASSWORD" exec mariadb-dump -u grimmory --single-transaction grimmory' \
+    | gzip > "$1/grimmory.sql.gz.part"
+}
+
+dump_komodo() {
+  # shellcheck disable=SC2016
+  docker exec komodo-mongo sh -c \
+    'exec mongodump --quiet --archive --gzip -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' \
+    > "$1/komodo.archive.gz.part"
+}
+
 write_dumps() {
   local dir="$1"
   if running grimmory-mariadb; then
-    # shellcheck disable=SC2016  # expanded inside the container
-    docker exec grimmory-mariadb sh -c \
-      'MYSQL_PWD="$MYSQL_PASSWORD" exec mariadb-dump -u grimmory --single-transaction grimmory' \
-      | gzip > "$dir/grimmory.sql.gz.part"
+    with_retries dump_grimmory "$dir"
     mv "$dir/grimmory.sql.gz.part" "$dir/grimmory.sql.gz"
   fi
   if running komodo-mongo; then
-    # shellcheck disable=SC2016
-    docker exec komodo-mongo sh -c \
-      'exec mongodump --quiet --archive --gzip -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' \
-      > "$dir/komodo.archive.gz.part"
+    with_retries dump_komodo "$dir"
     mv "$dir/komodo.archive.gz.part" "$dir/komodo.archive.gz"
   fi
 }
