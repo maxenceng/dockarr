@@ -6,7 +6,7 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
-## Unreleased
+## 3.13.0 - 2026-12-28
 
 ### Security
 
@@ -33,6 +33,7 @@ These updates fix published vulnerabilities, so don't wait too long to install t
 - **Jackett** 0.25.164 → 0.25.232: updated sites. AstraTorrent, AlingPT, TR4KER, TorrentProject2 and Deep Water are gone.
 - **Stirling-PDF** 3.6.1 → 3.6.2: repairs more broken files, and can add a table of contents when merging.
 - **Tailscale** 1.106.5 → 1.106.6. Every app with its own Tailscale address restarts once.
+  Komodo doesn't update itself: if you use it, run `task komodo-up` when it suits you. Until then it keeps working on 1.106.5.
 - A rebuilt **Jellyfin** 12.4 image, and Alpine 3.25.0 → 3.25.1 for this repo's own tools: nothing to change.
 
 ## 3.12.0 - 2026-12-22

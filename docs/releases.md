@@ -6,6 +6,27 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.13.0
+
+**What changed.** Security updates for Pi-hole, Qdrant and CloudBeaver, and updates of n8n, cloudflared, FileGator, Jackett,
+Stirling-PDF, Tailscale, Jellyfin's image and Alpine. Qdrant has a new check: it can't skip a version, so the update is refused
+from 1.19 or older.
+
+**What went well**
+- Qdrant and Pi-hole were upgraded and put back to the old version on test data: vectors, search results, lists and settings
+  were kept both ways.
+- n8n was upgraded on test data, with and without ffmpeg: the account, a workflow and a saved credential were kept.
+- The new Qdrant check was run through the real guard: 1.20.3 passes and is backed up, 1.19.0 is refused.
+
+**What went wrong**
+- After its update, Pi-hole showed the old version number in the test, although the new one was running. It keeps that number for
+  up to a day. The changelog says how to correct it.
+
+**To follow up**
+- Not tested before the release: cloudflared with a working tunnel, Tailscale connected to a network, logging in to FileGator
+  8.1.7, the Homepage tiles. CloudBeaver, Jackett, Stirling-PDF and Jellyfin were only started as new installs.
+- Qdrant 1.22 will have an image without a shell. Nothing here uses it today, but a healthcheck would.
+
 ## 3.12.0
 
 **What changed.** `task clean-torrents` removes the public torrents and the private ones older than 6 months from Transmission,
