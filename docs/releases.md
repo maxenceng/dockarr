@@ -6,6 +6,28 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.15.0
+
+**What changed.** Four improvements of `task convert-media`, found by comparing it with [Tdarr](https://home.tdarr.io/): it leaves
+alone videos that are already small, stops early when the result would be too big, tells Sonarr or Radarr about the new file, and
+makes 10-bit videos. It also waits while Sonarr or Radarr reads a title's files, which 3.14.0 was meant to do.
+
+**What went well**
+- The first real conversion, a whole film with 3.14.0 on a GTX 1660 Ti, took 19 minutes, made it 63% smaller, and hardly slowed
+  the server down. Jellyfin noticed the new format by itself.
+- The settings come from measurements. At the same quality setting, 10 bits gave much less banding in dark scenes, for the same
+  size or a little less. On film scenes compressed to about the default bitrate limit, converting saved nothing.
+
+**What went wrong**
+- 3.14.0 only waited for imports. It looked for "Scan" in the names of the tasks, and "RescanMovie" is written with a small "s". Its
+  tests only had an import. A wait with nothing to wait for looks like success, so the new test makes it wait first.
+
+**To follow up**
+- Not tested before the release: the new version on a whole film and on a GTX 16 card, and the request to a real Sonarr or Radarr.
+  What a scan does was read in their code. A full night of conversions still hasn't been tried.
+- The gain of 10 bits depends on the player. One that cuts the picture to 8 bits without blending the shades shows the same bands.
+- A video with a heavy first part and a light end can be stopped early by mistake. Its original is kept, so only the saving is lost.
+
 ## 3.14.0
 
 **What changed.** `task convert-media` converts the H.264 videos of the Jellyfin library to H.265 on an NVIDIA graphics card. Nothing

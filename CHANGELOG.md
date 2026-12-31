@@ -6,6 +6,24 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.15.0 - 2026-12-31
+
+### Changed
+
+- `task convert-media` now makes 10-bit videos, also from 8-bit originals. Dark scenes and skies are smoother, for about the same size,
+  but it takes longer. Nearly every device that plays H.265 plays these too. For one that doesn't, set
+  `CONVERT_MEDIA_10BIT=false`. Videos you already converted don't change.
+- It leaves alone the videos that are already small for their picture size: under 2500 kb/s for a 1080p film, less for a
+  smaller picture. Change that with `CONVERT_MEDIA_MIN_BITRATE`, or turn it off with `0`. The first list after this update reads
+  the videos to convert once more.
+- It now also waits while Sonarr or Radarr reads the files of a title, as documented. It only waited for imports.
+- It stops early on a video that clearly won't be 20% smaller, instead of converting it to the end.
+
+### Added
+
+- After a conversion, it asks the Sonarr or Radarr that has the title to read its files again, so it shows the new size and
+  format at once. If that isn't possible, the conversion still counts.
+
 ## 3.14.0 - 2026-12-31
 
 ### Added

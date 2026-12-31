@@ -122,16 +122,36 @@ changing the quality. The last nightly run is logged in `~/.local/state/dockarr-
 ### What it converts
 
 Only the picture, in the `mkv` and `mp4` files of the folders that Jellyfin reads in `$DATA`. The sound, subtitles, chapters, fonts,
-covers, titles and languages are copied. 8-bit stays 8-bit and 10-bit stays 10-bit. The file keeps its name, owner and
+covers, titles and languages are copied. The result is in 10 bits ([why](#dark-scenes)). The file keeps its name, owner and
 rights. Its date moves by 2 seconds, otherwise Jellyfin wouldn't see that it changed.
 
-It leaves alone the videos that are interlaced, HDR or 3D, those already in another format than H.264, and the files with a track
+It leaves alone the videos that are [already small](#videos-that-are-already-small), interlaced, HDR or 3D, those already in another format than H.264, and the files with a track
 that can't be copied. A result replaces the original only if:
 
 - it saves at least 20%;
 - it has the same tracks, languages, titles, chapters and attached files;
 - it plays from start to end, with as many pictures as were converted and the length of the original;
 - ffmpeg found nothing damaged in the original, and the original didn't change in the meantime.
+
+While it converts, it estimates the final size, from 20% of the video on. If that is clearly too big, it stops there and keeps the
+original.
+
+### Videos that are already small
+
+A video with a low bitrate wouldn't get much smaller, and would lose quality for nothing. Under `CONVERT_MEDIA_MIN_BITRATE`,
+`2500` kb/s by default, it's left alone. That number is for 1080p at 24 pictures a second. For the others, it's adapted:
+
+| Picture | 24 pictures a second | 50 pictures a second |
+|---|---|---|
+| 2160p | 7100 kb/s | 10200 kb/s |
+| 1080p | 2500 kb/s | 3600 kb/s |
+| 1080p, wide screen (1920x800) | 2000 kb/s | 2900 kb/s |
+| 720p | 1400 kb/s | 2000 kb/s |
+| 480p | 650 kb/s | 950 kb/s |
+
+Only the picture counts. If the file doesn't say how much that is, it's the whole file without the tracks whose bitrate
+is known. Tracks of unknown bitrate then count as picture, so such a video is tried rather than skipped. A new value applies at the next run
+without reading the files again. `--try` ignores this limit.
 
 ### When it waits
 
@@ -158,11 +178,30 @@ settings isn't checked.
 Other videos give other results, mostly grainy ones, which stay bigger. A lower setting also means that more files are
 kept as they were, because they'd save less than 20%.
 
+### Dark scenes
+
+8-bit video has few shades for dark scenes and skies, and compressing it can turn a smooth shadow into visible bands. The result
+is therefore in 10 bits, even if the original isn't. That doesn't bring back shades that the original lost, but fewer new
+bands appear. On short dark scenes (Tears of Steel, one of them darkened), at the same quality setting:
+
+| | 8 bits | 10 bits |
+|---|---|---|
+| Size | 100% | 91 to 99% |
+| Likeness (VMAF, out of 100) | 91.5 to 99.1 | 92.4 to 99.2 |
+| Banding ([CAMBI](https://github.com/Netflix/vmaf/blob/master/resource/doc/cambi.md), lower is better) | 3.0 to 9.0 | 0.4 to 1.1 |
+
+On a screen or player that shows 8 bits, the gain depends on the player: most blend the shades (dithering) and keep it, but one that
+simply cuts them shows the same bands as before.
+
+Devices that play H.265 nearly always play it in 10 bits. If one doesn't, Jellyfin converts for it while you watch, which is heavy
+for the processor. Then set `CONVERT_MEDIA_10BIT=false`: 8-bit videos stay in 8 bits, and 10-bit ones in 10.
+
 ### Sonarr, Radarr and Jellyfin
 
 - **Jellyfin** keeps what you watched, since the file's path is the same. It reads the file again at its next scan, and makes
   its own preview images again if you use them.
-- **Sonarr and Radarr** see the new size and format at their next scan, and keep the quality and release name they know. The file
+- **Sonarr and Radarr** are asked to read that title's files again after a conversion or `--undo`, and otherwise see the new size and
+  format at their next scan. This renames nothing and searches for nothing because of the new file. They keep the quality and release name they know. The file
   name can still say `x264`.
 - **Custom formats:** they are scored on the original release name, so a converted file normally keeps its score. It can change if
   you score x265 and let Sonarr or Radarr rename files with their format in the name. If x265 then counts against a file, they

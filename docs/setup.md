@@ -92,6 +92,8 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `UPTIME_KUMA_PUSH_BACKUP`, `UPTIME_KUMA_PUSH_DISKS`, `UPTIME_KUMA_PUSH_CLEANUP`, `UPTIME_KUMA_PUSH_TORRENTS`, `UPTIME_KUMA_PUSH_CONVERT` | none | Tokens of Uptime Kuma push checks, which alert you when the backup, the disk check, the cleanup, the torrent cleanup or the video conversion didn't run ([how](monitoring.md#jobs-that-stop-running)). |
 | `TORRENTS_PRIVATE_DAYS` | `183` | How many days a private torrent is kept by `task clean-torrents` ([monitoring.md](monitoring.md#old-torrents)). |
 | `CONVERT_MEDIA_QUALITY` | `28` | Picture quality of `task convert-media`, from `1` (best, biggest files) to `51` ([monitoring.md](monitoring.md#quality)). |
+| `CONVERT_MEDIA_10BIT` | `true` | `false` makes `task convert-media` keep 8-bit videos in 8 bits, for devices that can't play 10-bit H.265 ([monitoring.md](monitoring.md#dark-scenes)). |
+| `CONVERT_MEDIA_MIN_BITRATE` | `2500` | Under how many kb/s, for a 1080p film, `task convert-media` leaves a video alone. `0` turns it off ([monitoring.md](monitoring.md#videos-that-are-already-small)). |
 | `DISK_ALERT_PERCENT` | `90` | How full a disk can get before `task disks` warns ([monitoring.md](monitoring.md#disks)). |
 | `LOG_LEVEL`, `LOG_HTML`, `CAPTCHA_SOLVER` | `info`, `false`, `none` | FlareSolverr's own settings. Not in `.env.example`. |
 

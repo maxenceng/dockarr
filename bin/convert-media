@@ -51,6 +51,14 @@ command -v jq > /dev/null || die "jq is missing. Install it with: sudo apt insta
 # Quality of the picture, from 1 (best, biggest) to 51. See docs/monitoring.md.
 quality="${CONVERT_MEDIA_QUALITY:-28}"
 [[ "$quality" =~ ^[0-9]+$ ]] && [ "$quality" -ge 1 ] && [ "$quality" -le 51 ] || die "CONVERT_MEDIA_QUALITY must be between 1 and 51, got: $quality"
+# Below this, a video is left alone: it's already small, and would lose quality for nothing. In kb/s, for 1080p at 24 pictures a
+# second. Other sizes and speeds are compared with what they need for the same quality (see "video_rate"). 0 turns this off.
+min_bitrate="${CONVERT_MEDIA_MIN_BITRATE:-2500}"
+[[ "$min_bitrate" =~ ^[0-9]{1,6}$ ]] || die "CONVERT_MEDIA_MIN_BITRATE must be a number of kb/s, got: $min_bitrate"
+min_bitrate=$(( 10#$min_bitrate ))
+# 10 bits make smoother dark scenes and skies, even from an 8-bit original.
+ten_bit="${CONVERT_MEDIA_10BIT:-true}"
+[[ "$ten_bit" =~ ^(true|false)$ ]] || die "CONVERT_MEDIA_10BIT must be true or false, got: $ten_bit"
 min_saving=20                      # percent
 reserve=$(( 20 * 1000000000 ))     # bytes always left free on the disk
 backup_margin=45                   # minutes before the nightly backup during which no new file is started
@@ -86,7 +94,7 @@ trap 'echo; echo "stopped, the library is as it was before the current file" >&2
 clear_work
 
 # --- What is already known about each file, so it isn't read again every night: one line per file, the last one counts.
-#   <todo | skip | kept | done> <size> <mtime> <path, quoted> <reason>
+#   <todo | skip | kept | done> <size> <mtime> <path, quoted> <reason, or for "todo" the bitrate as 1080p at 24 pictures a second>
 declare -A known
 signature() { stat -c '%s %.9Y' -- "$1"; }
 remember() { # remember <status> <path> <reason>
@@ -112,22 +120,27 @@ limits=(--rm --name "$container" --init --network none --cap-drop ALL --security
   --user "$(id -u):$(id -g)" --cpus "$cpus" --cpu-shares 128 --memory 2g --memory-swap 2g)
 gpu=(--gpus all -e "NVIDIA_DRIVER_CAPABILITIES=compute,video,utility")
 # In the background, so an interruption is handled at once and not when the file is finished.
-ffmpeg() {
+start_ffmpeg() {
   docker run "${limits[@]}" "${gpu[@]}" "${mounts[@]}" -v "$work:/work" --entrypoint ionice "$image" \
     -c3 nice -n19 /usr/lib/jellyfin-ffmpeg/ffmpeg -hide_banner -nostdin -nostats -v error -y "$@" > "$tmp/output" 2>&1 9>&- &
-  wait $!
+  tool=$!
 }
+ffmpeg() { start_ffmpeg "$@"; wait "$tool"; }
 # From NVIDIA's guide for the best quality without a time constraint, with a constant quality instead of a bitrate.
-encoder() { # encoder <stream index> <10-bit: true | false>
+encoder() { # encoder <stream index> <10-bit result: true | false> <the original too: true | false>
   options=("-c:$1" hevc_nvenc "-preset:$1" p6 "-tune:$1" hq "-rc:$1" vbr "-cq:$1" "$quality" "-b:$1" 0 "-multipass:$1" qres
     "-g:$1" 250 "-bf:$1" 3 "-b_ref_mode:$1" middle "-spatial_aq:$1" 1 "-temporal_aq:$1" 1 "-rc-lookahead:$1" 20)
-  if [ "$2" = true ]; then options+=("-pix_fmt:$1" p010le "-profile:$1" main10); else options+=("-profile:$1" main); fi
+  case "$2 $3" in
+    "true true") options+=("-pix_fmt:$1" p010le "-profile:$1" main10) ;;
+    "true false") options+=("-filter:$1" scale_cuda=format=p010le "-profile:$1" main10) ;;   # on the card
+    *) options+=("-profile:$1" main) ;;
+  esac
 }
 last_error() { grep -v '^ *$' "$tmp/output" | tail -n 1 | cut -c1-200 || true; }
 
 # Tries the card for real with the same options, since a missing part of the driver only shows then.
 gpu_ready() {
-  encoder 0 false
+  encoder 0 "$ten_bit" true
   ensure_dir "$work"
   ffmpeg -f lavfi -i testsrc2=size=640x360:rate=25 -frames:v 50 "${options[@]}" -f null -
 }
@@ -162,9 +175,20 @@ probe_one() { # probe_one <path>: into $tracks and $pictures
   jq -e '.streams' <<< "$tracks" > /dev/null 2>&1
 }
 
-# verdict: "todo", or why this file is left alone. Anything that might not survive the conversion is left alone.
+# verdict: "todo <bitrate>", or why this file is left alone. Anything that might not survive the conversion is left alone.
+# The bitrate is the picture's own if the file says it, otherwise the file's without the tracks whose bitrate is known. So it's
+# too high rather than too low, and the file is tried. It's given for 1080p at 24 pictures a second, to compare all files with
+# one number: a picture 4 times bigger needs about 3 times the bitrate (4 to the power of 0.75), and one twice as fast 1.4 times.
 verdict() {
   jq -r --argjson pictures "${pictures:-null}" '
+    def rate: [.bit_rate, .tags.BPS, .tags["BPS-eng"]] | map(tonumber? // 0 | select(. > 0)) | .[0] // 0;
+    def video_rate($video): (.format | (.bit_rate // 0 | tonumber) as $rate | if $rate > 0 then $rate
+          else (.size // 0 | tonumber) * 8 / (.duration | tonumber) end) as $all
+      | ([.streams[] | select(.index != $video.index) | rate] | add // 0) as $others
+      | ($video | rate) as $own
+      | (if $own > 0 and $own <= $all * 1.1 then $own elif $others < $all then $all - $others else $all end) as $rate
+      | ($video.avg_frame_rate // "" | split("/") | map(tonumber? // 0) | if length == 2 and .[1] > 0 then .[0] / .[1] else 0 end) as $speed
+      | $rate / 1000 / (pow($video.width * $video.height / 2073600; 0.75) * pow((if $speed >= 10 and $speed <= 120 then $speed else 24 end) / 24; 0.5)) | round;
     [.streams[] | select(.codec_type == "video" and .disposition.attached_pic == 0)] as $videos | $videos[0] as $video
     | (.format.format_name // "") as $container
     | if $videos == [] then "skip no video"
@@ -178,7 +202,7 @@ verdict() {
         or ([$pictures.frames // [] | .[].interlaced_frame] | any(. == 1)) then "skip interlaced"
       elif any(.streams[]; .codec_type == "data" or (.codec_type != "attachment" and (.codec_name // "unknown") == "unknown")) then "skip a track that ffmpeg cannot copy"
       elif ((.format.duration // "0") | tonumber) <= 0 then "skip unknown duration"
-      else "todo" end' <<< "$tracks"
+      else "todo \(video_rate($video))" end' <<< "$tracks"
 }
 
 # tracks_of <trial | full>: everything that must be the same before and after, one item per line
@@ -198,13 +222,14 @@ tracks_of() {
     (if $part == "full" then .chapters[] | "chapter \(.start_time | tonumber | . * 10 | round / 10): \(.tags.title // "-")" else empty end)
   ' | sort
 }
-# same_tracks <trial | full> <result>: compares it with $tracks. The reason goes in $why.
+# same_tracks <trial | full> <result> <expected colour depth>: compares it with $tracks. The reason goes in $why.
 same_tracks() {
-  local original="$tracks" result
+  local original="$tracks" expected result
+  expected="$(jq --arg depth "$3" '(.streams[] | select(.codec_type == "video" and .disposition.attached_pic == 0) | .pix_fmt) = $depth' <<< "$tracks")"
   probe_one "$2" || { tracks="$original"; why="the result can't be read"; return 1; }
   result="$tracks"; tracks="$original"
   # What the original doesn't say (such as its colours) may be filled in, so only its own lines must be there.
-  why="$(diff <(tracks_of "$1" <<< "$original") <(tracks_of "$1" <<< "$result") | sed -nE 's/^< //p' | head -n 1 | cut -c1-200)"
+  why="$(diff <(tracks_of "$1" <<< "$expected") <(tracks_of "$1" <<< "$result") | sed -nE 's/^< //p' | head -n 1 | cut -c1-200)"
   [ -z "$why" ] || { why="not kept as it was: $why"; return 1; }
 }
 
@@ -225,17 +250,55 @@ failed() {
 # damaged: whether ffmpeg complained while reading. It goes on after a damaged part, and the card says nothing about it.
 damaged() { grep -qE '\[(in#|matroska|mov)|corrupt|Invalid data|error while decoding' "$tmp/output"; }
 
+# too_big <bytes> <seconds>: whether the video being converted (of that length) will clearly end above that size.
+# Not before 20% of it. What is left is counted at the lowest of the average and the last few minutes, so a heavy beginning isn't
+# enough, and it must be 10% too big. When in doubt it goes on, and stops at the limit itself.
+too_big() {
+  local size time
+  size="$(last_value total_size "$work/encoded")"; time="$(last_value out_time_us "$work/encoded")"
+  [ -n "$size" ] && [ -n "$time" ] || return 1
+  time=$(( time / 1000000 ))
+  share=$(( time * 100 / ($2 + 1) ))
+  # Two marks at least 5% apart: the recent rate is counted from the older one.
+  if [ $(( share - mark_share )) -ge 5 ]; then
+    old_size=$mark_size; old_time=$mark_time; mark_size=$size; mark_time=$time; mark_share=$share
+  fi
+  [ "$share" -ge 20 ] && [ "$time" -gt "$old_time" ] || return 1
+  awk -v size="$size" -v time="$time" -v old_size="$old_size" -v old_time="$old_time" -v limit="$1" -v length_="$2" 'BEGIN {
+    rate = size / time; recent = (size - old_size) / (time - old_time); if (recent < rate) rate = recent
+    exit !(size + rate * (length_ - time) > limit * 1.1) }'
+}
+# encode <bytes> <seconds> <option>...: ffmpeg, stopped early if the result would be too big. Then returns 0 with $gave_up set.
+encode() {
+  local limit="$1" seconds="$2" share=0 mark_share=0 mark_size=0 mark_time=0 old_size=0 old_time=0 code=0; shift 2
+  gave_up=""
+  rm -f "$work/encoded"
+  start_ffmpeg "$@"
+  while kill -0 "$tool" 2>/dev/null; do
+    sleep 5 9>&- & wait $!
+    if [ -f "$work/encoded" ] && too_big "$limit" "$seconds"; then
+      docker kill "$container" > /dev/null 2>&1 || true   # fails if it has just finished
+      gave_up="$share"
+      break
+    fi
+  done
+  wait "$tool" || code=$?
+  [ -n "$gave_up" ] || return "$code"
+}
+
 # convert <path>: the finished and checked file is $result. Returns 1 with the reason in $why when the original must stay.
 convert() {
-  local name size index ten extension most input copy length ended frames checked key number flags type image_file covers=()
+  local name size index ten ten_result depth extension most input copy length ended frames checked key number flags type image_file covers=()
   name="$(name_of "$1")"; size="$(stat -c %s -- "$1")"; extension="${1##*.}"; extension="${extension,,}"
   ensure_dir "$work"
   [ "$(stat -c %d "$work")" = "$(stat -c %d -- "$1")" ] || die "$(dirname "$1") isn't on the same disk as $DATA, which isn't supported"
   probe_one "$1" || { why="can't be read"; return 1; }
-  why="$(verdict)"; [ "$why" = todo ] || { why="${why#skip }"; return 1; }
+  why="$(verdict)"; [[ "$why" = "todo "* ]] || { why="${why#skip }"; return 1; }
   read -r index ten < <(jq -r '.streams[] | select(.codec_type == "video" and .disposition.attached_pic == 0)
     | "\(.index) \(.pix_fmt == "yuv420p10le")"' <<< "$tracks")
-  encoder "$index" "$ten"
+  ten_result="$ten_bit"; [ "$ten" = false ] || ten_result=true
+  depth=yuv420p; [ "$ten_result" = false ] || depth=yuv420p10le
+  encoder "$index" "$ten_result" "$ten"
   result="$work/result.$extension"
   # NVIDIA cards can't read 10-bit H.264, so the processor does.
   input=(-hwaccel cuda -hwaccel_output_format cuda)
@@ -265,14 +328,16 @@ convert() {
 
   # The first seconds are enough to see that a track, a font or a cover would be lost.
   ffmpeg "${input[@]}" "${copy[@]}" -t 10 "/work/result.$extension" || { failed $? "refused by ffmpeg"; return 1; }
-  same_tracks trial "$result" || return 1
+  same_tracks trial "$result" "$depth" || return 1
 
   # Stops by itself once the result is too big to be useful.
   most=$(( size * (100 - min_saving) / 100 ))
-  ffmpeg "${input[@]}" "${copy[@]}" -fs "$most" -progress /work/encoded "/work/result.$extension" || { failed $? "not converted"; return 1; }
+  length="$(jq -r '.format.duration | tonumber | floor' <<< "$tracks")"
+  encode "$most" "$length" "${input[@]}" "${copy[@]}" -fs "$most" -progress /work/encoded "/work/result.$extension" || { failed $? "not converted"; return 1; }
+  if [ -n "$gave_up" ]; then why="would save less than $min_saving% (stopped after $gave_up% of it)"; return 1; fi
   if damaged; then why="the original is damaged: $(last_error)"; return 1; fi
   if [ "$(stat -c %s "$result")" -ge $(( most * 99 / 100 )) ]; then why="would save less than $min_saving%"; return 1; fi
-  same_tracks full "$result" || return 1
+  same_tracks full "$result" "$depth" || return 1
   ffmpeg -hwaccel cuda -xerror -i "/work/result.$extension" -map "0:$index" -fps_mode passthrough -progress /work/checked -f null - \
     || { failed $? "the result doesn't play"; return 1; }
   if damaged; then why="the result is damaged: $(last_error)"; return 1; fi
@@ -334,8 +399,8 @@ busy() {
     [ -n "${!setting:-}" ] || continue
     for code in command 'queue?pageSize=1000'; do
       answer="$(curl -fsS -m 30 -K - "http://127.0.0.1:$port/api/v3/$code" <<< "header = \"X-Api-Key: ${!setting}\"" 2>/dev/null \
-        | jq -r 'if type == "array" then any(.[]; (.status | IN("queued", "started"))
-              and (.name | test("Scan|Rename|Move|ManualImport|ProcessMonitoredDownloads|RefreshSeries|RefreshMovie")))
+        | jq -r --argjson mine "[$my_scans]" 'if type == "array" then any(.[]; (.status | IN("queued", "started")) and (.id | IN($mine[]) | not)
+              and (.name | test("[Ss]can|Rename|Move|ManualImport|ProcessMonitoredDownloads|RefreshSeries|RefreshMovie")))
             else any(.records[]; .trackedDownloadState == "importing") end')" || { echo "$app didn't answer: check $setting"; return; }
       if [ "$answer" != false ]; then echo "$app is importing or reading its files"; return; fi
     done
@@ -361,6 +426,32 @@ in_use() {
   running jellyfin || return 1
   open_files="$(docker exec -u "${PUID:-1000}" jellyfin sh -c "find /proc/[0-9]*/fd -type l -printf '%l\n' 2>/dev/null" 2>/dev/null || true)"
   grep -qxF -- "${in_jellyfin[$folder]}/${name#*/}" <<< "$open_files"
+}
+
+# rescan <path>: asks the Sonarr or Radarr that has this title to read its files again, so it knows the new size and format at once.
+# The same scan as the one they do by themselves: it reads the title's folder, renames nothing and doesn't look for a release.
+# Only a courtesy: without a key, an owner or an answer, they find out at their next scan.
+my_scans=""   # their numbers, so "busy" doesn't wait for them
+rescan() {
+  local name entry setting port app kind id answer silent=""; name="$(name_of "$1")"
+  for entry in "${arrs[@]}"; do
+    read -r setting port <<< "$entry"
+    app="${setting%_KEY}"; app="${app,,}"; app="${app/_/-}"
+    running "$app" || continue
+    [ -n "${!setting:-}" ] || continue
+    case "$app" in radarr*) kind=movie ;; *) kind=series ;; esac
+    # The title whose folder contains the file. Their folders have the same names as Jellyfin's.
+    id="$(curl -fsS -m 30 -K - "http://127.0.0.1:$port/api/v3/$kind" <<< "header = \"X-Api-Key: ${!setting}\"" 2>/dev/null \
+      | jq -r --arg file "/$name" '[.[] | (.path | rtrimstr("/")) as $folder | select($file | startswith($folder + "/")) | {id, $folder}]
+          | max_by(.folder | length) | .id // empty' 2>/dev/null)" || { silent="$app didn't answer"; continue; }
+    [[ "$id" =~ ^[0-9]+$ ]] || continue
+    answer="$(curl -fsS -m 30 -K - -H 'Content-Type: application/json' -d "{\"name\":\"Rescan${kind^}\",\"${kind}Id\":$id}" \
+      "http://127.0.0.1:$port/api/v3/command" <<< "header = \"X-Api-Key: ${!setting}\"" 2>/dev/null | jq -r '.id // empty' 2>/dev/null)" \
+      || { silent="$app refused"; break; }
+    if [[ "$answer" =~ ^[0-9]+$ ]]; then my_scans+="${my_scans:+,}$answer"; fi
+    return 0
+  done
+  [ -z "$silent" ] || echo "  $silent: it will notice the new file at its next scan"
 }
 
 # --- One file, from start to end
@@ -394,6 +485,7 @@ process() { # process <path> <keep the original: yes | "">
   saved=$(( saved + size - after )); converted=$(( converted + 1 ))
   printf '  converted  %s: %s -> %s (-%d%%), in %d min\n' "$(name_of "$1")" "$(gb "$size")" "$(gb "$after")" \
     $(( (size - after) * 100 / size )) $(( (SECONDS - started + 59) / 60 ))
+  rescan "$1" || true
 }
 
 # --- One chosen file
@@ -413,6 +505,7 @@ case "$mode" in
     docker run --rm --network none -v "$DATA:/data" --entrypoint bash "$image" -euc "cd /data; $steps" _ "./$(name_of "$file")"
     if [ "$mode" = accept ]; then info "original deleted"; exit 0; fi
     remember skip "$file" "put back with --undo"
+    rescan "$file" || true
     info "the original is back, and won't be converted by --replace"
     exit 0 ;;
   try)
@@ -436,6 +529,8 @@ while IFS=$'\t' read -r -d '' size changed path; do
   key="$(signature "$path") $(printf %q "$path")"
   paths+=("$path"); keys+=("$key"); sizes+=("$size")
   # A file that arrived less than an hour ago waits: it may still be being copied.
+  # Notes of version 3.14.0 don't have the bitrate: read once more.
+  [ "${known[$key]:-}" != "todo todo" ] || known[$key]=""
   [ -n "${known[$key]:-}" ] || [ "${changed%.*}" -gt "$recent" ] || unread+=("$path")
 done < <(find "${folders[@]}" -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.m4v' \) -size +0 -printf '%s\t%C@\t%p\0' | sort -z -rn)
 if [ ${#unread[@]} -gt 0 ]; then
@@ -461,7 +556,12 @@ mv "$state.new" "$state"
 
 todo=(); total=0
 for i in "${!paths[@]}"; do
-  [ "${known[${keys[$i]}]:-}" = "todo todo" ] || continue
+  found="${known[${keys[$i]}]:-}"
+  [ "${found%% *}" = todo ] || continue
+  # Judged here and not when the file was read, so a new setting applies to all of them.
+  if [ "${found#* }" -lt "$min_bitrate" ]; then
+    known[${keys[$i]}]="skip low bitrate, already small for its picture size (under $min_bitrate kb/s, see CONVERT_MEDIA_MIN_BITRATE)"; continue
+  fi
   todo+=("${paths[$i]}"); total=$(( total + sizes[i] ))
   [ "$mode" != list ] || printf '  %10s  %s\n' "$(gb "${sizes[$i]}")" "$(name_of "${paths[$i]}")"
 done
