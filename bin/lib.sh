@@ -59,6 +59,28 @@ heartbeat() {
 
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ]; }
 
+# The ports published by the stacks, so the addresses in the settings (made for a browser) don't matter here.
+transmission=http://127.0.0.1:9091/transmission/rpc
+# shellcheck disable=SC2034  # used by the scripts
+arrs=("SONARR_KEY 8989" "SONARR_ANIME_KEY 9989" "RADARR_KEY 7878" "RADARR_ANIME_KEY 8878")
+
+# The passwords go through a file descriptor so they don't show in the process list.
+transmission_auth() {
+  local key="${TRANSMISSION_KEY:-}"
+  [ -n "$key" ] || return 0
+  key="${key//\\/\\\\}"; key="${key//\"/\\\"}"
+  printf 'user = ":%s"\n' "$key"
+}
+# transmission_session <seconds>: Transmission answers 409 with a session id first, to be sent back with each request.
+transmission_session() {
+  curl -sS -m "$1" -o /dev/null -D - -K <(transmission_auth) "$transmission" \
+    | tr -d '\r' | awk -F': ' 'tolower($1) == "x-transmission-session-id" { print $2 }'
+}
+# transmission_rpc <session> <seconds> <request>
+transmission_rpc() {
+  curl -fsS -m "$2" -H "X-Transmission-Session-Id: $1" -K <(transmission_auth) -d @- "$transmission" <<< "$3"
+}
+
 # dump_databases <directory>: consistent dumps of the database servers.
 # Their files can't be copied safely while they run. SQLite files are handled in bin/backup.
 # One at a time: Komodo deploys stacks in parallel, and they share the dumps.

@@ -1,0 +1,496 @@
+#!/bin/bash
+# Converts the H.264 (x264) videos of the Jellyfin library to H.265 (x265) on an NVIDIA graphics card, to save space.
+# Only the picture is converted: sound, subtitles, chapters, attachments, names and languages are copied as they are.
+# A result is only used if it plays to the end, has the same tracks and is at least 20% smaller.
+#   bin/convert-media [--dry-run]                    list what would be converted, change nothing in the library
+#   bin/convert-media --try <file>                   convert one file, and keep the original next to it as <file>.original
+#   bin/convert-media --undo <file>                  put that original back
+#   bin/convert-media --accept <file>                delete that original
+#   bin/convert-media --replace [--limit <files>] [--hours <hours>]   convert everything, the biggest first. ORIGINALS ARE DELETED.
+#   bin/convert-media --install --replace            do that every night from 01:00 to 07:00 (user crontab)
+#   bin/convert-media --retry                        forget the files that were tried and kept, to try them again
+# shellcheck source=bin/lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+# The same dates and names in the notes below, whether it's run by cron or in a French terminal.
+export LC_ALL=C.UTF-8
+
+usage() { sed -nE 's/^#   (bin.*)/\1/p' "$0" >&2; exit 2; }
+
+mode=list; file=""; limit=0; hours=0; install=""
+set_mode() { [ "$mode" = list ] || usage; mode="$1"; }
+args=("$@")
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) ;;
+    --try|--undo|--accept) set_mode "${1#--}"; file="${2:-}"; [ -n "$file" ] || usage; shift ;;
+    --replace|--retry) set_mode "${1#--}" ;;
+    --install) install=yes ;;
+    --limit) limit="${2:-}"; [[ "$limit" =~ ^[1-9][0-9]*$ ]] || usage; shift ;;
+    --hours) hours="${2:-}"; [[ "$hours" =~ ^[1-9][0-9]*$ ]] || usage; shift ;;
+    *) usage ;;
+  esac
+  shift
+done
+if [ "$limit$hours" != 00 ] && [ "$mode" != replace ]; then usage; fi
+if [ "$mode" != list ] && [[ " ${args[*]} " = *" --dry-run "* ]]; then usage; fi
+
+if [ -n "$install" ]; then
+  [ "$mode" = replace ] || die "the nightly run deletes the originals. Try a few files first, then confirm with: --install --replace"
+  log="$HOME/.local/state/dockarr-convert.log"
+  mkdir -p "$(dirname "$log")"
+  { crontab -l 2>/dev/null | grep -v '# dockarr-convert$' || true
+    echo "0 1 * * * '$ROOT/bin/convert-media' --replace --hours 6 > '$log' 2>&1 # dockarr-convert"; } | crontab -
+  info "installed: every night from 01:00 to 07:00, last run logged in $log"
+  exit 0
+fi
+need_env "${args[@]}"
+command -v jq > /dev/null || die "jq is missing. Install it with: sudo apt install jq"
+: "${DATA:?DATA is not set}"
+
+# Quality of the picture, from 1 (best, biggest) to 51. See docs/monitoring.md.
+quality="${CONVERT_MEDIA_QUALITY:-28}"
+[[ "$quality" =~ ^[0-9]+$ ]] && [ "$quality" -ge 1 ] && [ "$quality" -le 51 ] || die "CONVERT_MEDIA_QUALITY must be between 1 and 51, got: $quality"
+min_saving=20                      # percent
+reserve=$(( 20 * 1000000000 ))     # bytes always left free on the disk
+backup_margin=45                   # minutes before the nightly backup during which no new file is started
+
+# Jellyfin's image has an ffmpeg made for NVIDIA cards, is already on the server, and its version is reviewed like the others.
+# Its container isn't used or changed. The folders are the ones it mounts, so there is nothing to keep in step.
+compose="$ROOT/services/jellyfin/docker-compose.yml"
+image="$(sed -nE 's/^ *image: (&[a-z]+ )?(.*jellyfin:.*)/\2/p' "$compose")"
+[ -n "$image" ] || die "no Jellyfin image in $compose"
+DATA="$(realpath "$DATA")"
+# On the library's own disk, so a finished file is put in place in one step. Jellyfin, Sonarr and Radarr don't look here.
+work="$DATA/.convert-media"
+folders=(); mounts=(); declare -A in_jellyfin
+while IFS=: read -r folder target _; do
+  [ -d "$DATA/$folder" ] || continue
+  folders+=("$DATA/$folder"); in_jellyfin[$folder]="$target"
+  mounts+=(-v "$DATA/$folder:/library/$folder:ro")
+done < <(sed -nE 's/^ *- \$\{DATA\}\/(.+)$/\1/p' "$compose")
+[ ${#folders[@]} -gt 0 ] || die "none of Jellyfin's folders exist in $DATA"
+
+mkdir -p "$HOME/.local/state"
+state="$HOME/.local/state/dockarr-convert-media"
+exec 9> "$state.lock"; flock -n 9 || die "a conversion is already running"
+container=dockarr-convert-media
+tmp="$(mktemp -d)"
+# Nothing of an interrupted run is kept, wherever it stops. After a power cut, the next run does this.
+clear_work() {
+  docker rm -f "$container" > /dev/null 2>&1 || true
+  rm -rf "$work" 2>/dev/null || true
+}
+trap 'clear_work; rm -rf "$tmp"' EXIT
+trap 'echo; echo "stopped, the library is as it was before the current file" >&2; exit 130' INT TERM HUP
+clear_work
+
+# --- What is already known about each file, so it isn't read again every night: one line per file, the last one counts.
+#   <todo | skip | kept | done> <size> <mtime> <path, quoted> <reason>
+declare -A known
+signature() { stat -c '%s %.9Y' -- "$1"; }
+remember() { # remember <status> <path> <reason>
+  local key; key="$(signature "$2") $(printf %q "$2")"
+  known[$key]="$1 $3"
+  printf '%s\t%s\t%s\n' "$1" "$key" "$3" >> "$state"
+}
+touch "$state"
+while IFS=$'\t' read -r status key reason; do known[$key]="$status $reason"; done < "$state"
+if [ "$mode" = retry ]; then
+  grep -v '^kept' "$state" > "$state.new" || true
+  mv "$state.new" "$state"
+  info "forgot the files that were tried and kept"
+  exit 0
+fi
+
+gb() { awk -v bytes="$1" 'BEGIN { printf "%.2f GB", bytes / 1e9 }'; }
+name_of() { printf '%s' "${1#"$DATA"/}"; }
+
+# --- ffmpeg, in a container of its own: no network, no rights, lowest priority for the processor and the disk
+cpus="$(nproc)"; [ "$cpus" -lt 2 ] || cpus=2
+limits=(--rm --name "$container" --init --network none --cap-drop ALL --security-opt no-new-privileges
+  --user "$(id -u):$(id -g)" --cpus "$cpus" --cpu-shares 128 --memory 2g --memory-swap 2g)
+gpu=(--gpus all -e "NVIDIA_DRIVER_CAPABILITIES=compute,video,utility")
+# In the background, so an interruption is handled at once and not when the file is finished.
+ffmpeg() {
+  docker run "${limits[@]}" "${gpu[@]}" "${mounts[@]}" -v "$work:/work" --entrypoint ionice "$image" \
+    -c3 nice -n19 /usr/lib/jellyfin-ffmpeg/ffmpeg -hide_banner -nostdin -nostats -v error -y "$@" > "$tmp/output" 2>&1 9>&- &
+  wait $!
+}
+# From NVIDIA's guide for the best quality without a time constraint, with a constant quality instead of a bitrate.
+encoder() { # encoder <stream index> <10-bit: true | false>
+  options=("-c:$1" hevc_nvenc "-preset:$1" p6 "-tune:$1" hq "-rc:$1" vbr "-cq:$1" "$quality" "-b:$1" 0 "-multipass:$1" qres
+    "-g:$1" 250 "-bf:$1" 3 "-b_ref_mode:$1" middle "-spatial_aq:$1" 1 "-temporal_aq:$1" 1 "-rc-lookahead:$1" 20)
+  if [ "$2" = true ]; then options+=("-pix_fmt:$1" p010le "-profile:$1" main10); else options+=("-profile:$1" main); fi
+}
+last_error() { grep -v '^ *$' "$tmp/output" | tail -n 1 | cut -c1-200 || true; }
+
+# Tries the card for real with the same options, since a missing part of the driver only shows then.
+gpu_ready() {
+  encoder 0 false
+  ensure_dir "$work"
+  ffmpeg -f lavfi -i testsrc2=size=640x360:rate=25 -frames:v 50 "${options[@]}" -f null -
+}
+need_gpu() {
+  if [ ! -e /dev/nvidiactl ]; then
+    info "this server has no NVIDIA graphics card, or its driver isn't loaded: nothing was changed"
+    exit 0
+  fi
+  gpu_ready || { cat "$tmp/output" >&2
+    die "the graphics card can't convert videos yet, so nothing was changed. It needs the NVIDIA driver with its encoding library (libnvidia-encode) and nvidia-container-toolkit"; }
+}
+
+# --- Reading the files
+# probe: reads paths separated by NUL, and prints two JSON documents for each, also separated by NUL: the tracks, and a
+# few pictures from the fifth minute, because interlaced video isn't always declared.
+probe() {
+  # shellcheck disable=SC2016
+  docker run -i "${limits[@]}" -v "$DATA:/data:ro" --entrypoint bash "$image" -c '
+    probe() { ionice -c3 nice -n19 /usr/lib/jellyfin-ffmpeg/ffprobe -v error -of json "$@" < /dev/null 2>/dev/null; }
+    while IFS= read -r -d "" file; do
+      tracks="$(probe -show_format -show_streams -show_chapters "file:/data/$file")"
+      printf "%s\0" "$tracks"
+      if grep -q "\"codec_name\": \"h264\"" <<< "$tracks"; then
+        probe -select_streams V:0 -read_intervals "300%+#24" -show_entries frame=interlaced_frame "file:/data/$file"
+      fi
+      printf "\0"
+    done' 9>&-
+}
+probe_one() { # probe_one <path>: into $tracks and $pictures
+  printf '%s\0' "$(name_of "$1")" | probe > "$tmp/probe" || return 1
+  { IFS= read -r -d '' tracks; IFS= read -r -d '' pictures; } < "$tmp/probe" || return 1
+  jq -e '.streams' <<< "$tracks" > /dev/null 2>&1
+}
+
+# verdict: "todo", or why this file is left alone. Anything that might not survive the conversion is left alone.
+verdict() {
+  jq -r --argjson pictures "${pictures:-null}" '
+    [.streams[] | select(.codec_type == "video" and .disposition.attached_pic == 0)] as $videos | $videos[0] as $video
+    | (.format.format_name // "") as $container
+    | if $videos == [] then "skip no video"
+      elif $video.codec_name != "h264" then "skip already \($video.codec_name)"
+      elif ($videos | length) > 1 then "skip several videos in one file"
+      elif ($container | test("matroska|mp4") | not) then "skip neither mkv nor mp4"
+      elif ($video.pix_fmt | IN("yuv420p", "yuv420p10le") | not) then "skip unusual colours (\($video.pix_fmt))"
+      elif ($video.color_transfer // "" | IN("smpte2084", "arib-std-b67")) or ($video.color_primaries // "") == "bt2020" then "skip HDR"
+      elif ($video.side_data_list // []) != [] then "skip 3D, rotated or HDR (\($video.side_data_list[0].side_data_type))"
+      elif ($video.field_order // "unknown" | IN("progressive", "unknown") | not)
+        or ([$pictures.frames // [] | .[].interlaced_frame] | any(. == 1)) then "skip interlaced"
+      elif any(.streams[]; .codec_type == "data" or (.codec_type != "attachment" and (.codec_name // "unknown") == "unknown")) then "skip a track that ffmpeg cannot copy"
+      elif ((.format.duration // "0") | tonumber) <= 0 then "skip unknown duration"
+      else "todo" end' <<< "$tracks"
+}
+
+# tracks_of <trial | full>: everything that must be the same before and after, one item per line
+tracks_of() {
+  jq -r --arg part "$1" '
+    (.streams[] | (.codec_type == "video" and .disposition.attached_pic == 0) as $main
+      | "\(if .codec_type == "attachment" or .disposition.attached_pic == 1 then "attached" else "track \(.index):" end) \(.codec_type) \(if $main then "main" else .codec_name end), " + ([
+          (.tags.language // "und"), .tags.title, .tags.filename, .tags.mimetype, .channels, .channel_layout, .sample_rate,
+          (.disposition | to_entries | map(select(.value == 1).key) | join("+")),
+          (if $main then .width, .height, .sample_aspect_ratio // "1:1", .pix_fmt else empty end)
+        ] | map(. // "-" | tostring) | join(", ")),
+        (if $main then {color_range, color_space, color_primaries, color_transfer} | to_entries[]
+          | select(.value // "unknown" != "unknown") | "\(.key): \(.value)" else empty end)),
+    "\(.streams | length) tracks", (if $part == "full" then "\(.chapters | length) chapters" else empty end),
+    (.format.tags // {} | to_entries[] | select(.key | ascii_downcase
+      | IN("encoder", "major_brand", "minor_version", "compatible_brands", "creation_time") | not) | "tag \(.key): \(.value)"),
+    (if $part == "full" then .chapters[] | "chapter \(.start_time | tonumber | . * 10 | round / 10): \(.tags.title // "-")" else empty end)
+  ' | sort
+}
+# same_tracks <trial | full> <result>: compares it with $tracks. The reason goes in $why.
+same_tracks() {
+  local original="$tracks" result
+  probe_one "$2" || { tracks="$original"; why="the result can't be read"; return 1; }
+  result="$tracks"; tracks="$original"
+  # What the original doesn't say (such as its colours) may be filled in, so only its own lines must be there.
+  why="$(diff <(tracks_of "$1" <<< "$original") <(tracks_of "$1" <<< "$result") | sed -nE 's/^< //p' | head -n 1 | cut -c1-200)"
+  [ -z "$why" ] || { why="not kept as it was: $why"; return 1; }
+}
+
+free_space() { df -P -B1 "$DATA" | awk 'NR == 2 { print $4 }'; }
+last_value() { sed -nE "s/^$1=([0-9]+).*/\1/p" "$2" | tail -n 1; }
+
+# failed <what>: after an error of ffmpeg. Stops everything if the file isn't to blame, so it will be tried again.
+failed() {
+  local code="$1"; why="$2: $(last_error)"
+  # Not every code above 125: ffmpeg has its own there. These are docker's, and a container that was killed.
+  case "$code" in 125|126|127|137|143) die "the conversion was stopped from outside, perhaps for lack of memory (code $code): $why" ;; esac
+  [ "$(free_space)" -gt $(( reserve / 2 )) ] || die "the disk is almost full: $why"
+  cp "$tmp/output" "$tmp/failure"
+  gpu_ready || { cat "$tmp/output" >&2; die "the graphics card stopped working"; }
+  cp "$tmp/failure" "$tmp/output"
+}
+
+# damaged: whether ffmpeg complained while reading. It goes on after a damaged part, and the card says nothing about it.
+damaged() { grep -qE '\[(in#|matroska|mov)|corrupt|Invalid data|error while decoding' "$tmp/output"; }
+
+# convert <path>: the finished and checked file is $result. Returns 1 with the reason in $why when the original must stay.
+convert() {
+  local name size index ten extension most input copy length ended frames checked key number flags type image_file covers=()
+  name="$(name_of "$1")"; size="$(stat -c %s -- "$1")"; extension="${1##*.}"; extension="${extension,,}"
+  ensure_dir "$work"
+  [ "$(stat -c %d "$work")" = "$(stat -c %d -- "$1")" ] || die "$(dirname "$1") isn't on the same disk as $DATA, which isn't supported"
+  probe_one "$1" || { why="can't be read"; return 1; }
+  why="$(verdict)"; [ "$why" = todo ] || { why="${why#skip }"; return 1; }
+  read -r index ten < <(jq -r '.streams[] | select(.codec_type == "video" and .disposition.attached_pic == 0)
+    | "\(.index) \(.pix_fmt == "yuv420p10le")"' <<< "$tracks")
+  encoder "$index" "$ten"
+  result="$work/result.$extension"
+  # NVIDIA cards can't read 10-bit H.264, so the processor does.
+  input=(-hwaccel cuda -hwaccel_output_format cuda)
+  [ "$ten" = false ] || input=(-threads 2)
+  # -xerror: a damaged original is left alone. Passthrough: every picture keeps its own time, even at a variable rate.
+  input+=(-xerror -i "file:/library/$name")
+  copy=(-map 0 -map_metadata 0 -map_chapters 0 -c copy "${options[@]}" "-fps_mode:$index" passthrough "-enc_time_base:$index" demux)
+  case "$extension" in mp4|m4v) copy+=("-tag:$index" hvc1 -movflags +faststart) ;; esac
+  # The size and bitrate that mkvmerge wrote for the old picture. Jellyfin would believe them.
+  while IFS= read -r key; do copy+=("-metadata:s:$index" "$key="); done < <(jq -r --argjson index "$index" '.streams[$index].tags // {} | keys[]
+    | select(test("^(BPS|DURATION|NUMBER_OF_FRAMES|NUMBER_OF_BYTES|_STATISTICS_.*)(-.*)?$"))' <<< "$tracks")
+  # ffmpeg would mark the first subtitles as the default ones when the original has none, so each track's marks are repeated.
+  while IFS=$'\t' read -r number flags; do copy+=("-disposition:$number" "$flags"); done < <(jq -r '.streams[] | select(.codec_type != "attachment")
+    | [.index, (.disposition | to_entries | map(select(.value == 1).key) | join("+") | if . == "" then "0" else . end)] | @tsv' <<< "$tracks")
+  # In mkv, it would turn a cover into a video track. Taken out first, then attached again.
+  if [ "$extension" = mkv ]; then
+    while IFS=$'\t' read -r number type image_file; do
+      ffmpeg -i "file:/library/$name" -map "0:$number" -c copy -frames:v 1 -update 1 -f image2 "/work/cover.$number" || { failed $? "cover not copied"; return 1; }
+      copy+=(-map "-0:$number" -attach "/work/cover.$number"); covers+=("$type" "$image_file")
+    done < <(jq -r '.streams[] | select(.disposition.attached_pic == 1) | [.index, .tags.mimetype // "image/jpeg", .tags.filename // "cover.jpg"] | @tsv' <<< "$tracks")
+    # Attached files come last, in this order.
+    number=$(( $(jq '.streams | length' <<< "$tracks") - ${#covers[@]} / 2 ))
+    for (( key = 0; key < ${#covers[@]}; key += 2 )); do
+      copy+=("-metadata:s:$number" "mimetype=${covers[key]}" "-metadata:s:$number" "filename=${covers[key + 1]}"); number=$(( number + 1 ))
+    done
+  fi
+
+  # The first seconds are enough to see that a track, a font or a cover would be lost.
+  ffmpeg "${input[@]}" "${copy[@]}" -t 10 "/work/result.$extension" || { failed $? "refused by ffmpeg"; return 1; }
+  same_tracks trial "$result" || return 1
+
+  # Stops by itself once the result is too big to be useful.
+  most=$(( size * (100 - min_saving) / 100 ))
+  ffmpeg "${input[@]}" "${copy[@]}" -fs "$most" -progress /work/encoded "/work/result.$extension" || { failed $? "not converted"; return 1; }
+  if damaged; then why="the original is damaged: $(last_error)"; return 1; fi
+  if [ "$(stat -c %s "$result")" -ge $(( most * 99 / 100 )) ]; then why="would save less than $min_saving%"; return 1; fi
+  same_tracks full "$result" || return 1
+  ffmpeg -hwaccel cuda -xerror -i "/work/result.$extension" -map "0:$index" -fps_mode passthrough -progress /work/checked -f null - \
+    || { failed $? "the result doesn't play"; return 1; }
+  if damaged; then why="the result is damaged: $(last_error)"; return 1; fi
+  frames="$(last_value frame "$work/encoded")"; checked="$(last_value frame "$work/checked")"
+  if [ -z "$frames" ] || [ "$frames" != "$checked" ]; then why="the result has ${checked:-0} pictures instead of ${frames:-0}"; return 1; fi
+  # The end of the picture, in the original if it says so (sound can be longer), otherwise of the whole file.
+  length="$(jq -r --argjson index "$index" '(.streams[$index].tags // {} | to_entries | map(select(.key | test("^DURATION(-.*)?$")).value)[0]
+    | if . then split(":") | map(tonumber) | .[0] * 3600 + .[1] * 60 + .[2] else null end)
+    // (.streams[$index].duration // .format.duration | tonumber) | floor' <<< "$tracks")"
+  ended="$(last_value out_time_us "$work/checked")"; ended=$(( ${ended:-0} / 1000000 ))
+  if [ $(( length - ended )) -gt $(( 2 + length / 200 )) ] || [ $(( ended - length )) -gt $(( 2 + length / 200 )) ]; then
+    why="the result lasts $ended seconds instead of $length"; return 1
+  fi
+}
+
+# put_in_place <path> <keep the original: yes | "">. As root, because the files can belong to another user.
+# Same name, owner and rights. 2 seconds are added to its date: Jellyfin only reads a file again when its date has changed, and
+# would otherwise believe that it's still H.264. "ln" then "mv": at any moment, the name leads to one complete file.
+put_in_place() {
+  # shellcheck disable=SC2016
+  docker run --rm --network none -v "$DATA:/data" --entrypoint bash "$image" -euc '
+    cd /data; original="./$1"; result="$2"
+    cp --attributes-only --preserve=all -- "$original" "$result"
+    touch -m -r "$original" -d "+2 seconds" -- "$result"
+    sync -- "$result"
+    if [ -n "$3" ]; then ln -- "$original" "$original.original"; fi
+    mv -fT -- "$result" "$original"
+    sync -- "$(dirname "$original")"' _ "$(name_of "$1")" ".convert-media/${result##*/}" "$2"
+}
+
+# --- When to wait
+# minutes_to_backup: until the nightly run that bin/backup --install planned. Nothing if there is none.
+minutes_to_backup() {
+  local minute hour _
+  read -r minute hour _ < <(crontab -l 2>/dev/null | grep '# dockarr-backup$') || return 0
+  [[ "$minute $hour" =~ ^[0-9]+\ [0-9]+$ ]] || return 0
+  echo $(( (10#$hour * 60 + 10#$minute - 10#$(date +%H) * 60 - 10#$(date +%M) + 1440) % 1440 ))
+}
+# busy: prints why the server has something better to do, or nothing
+busy() {
+  local minutes session code answer entry setting port app
+  minutes="$(minutes_to_backup)"
+  if [ -n "$minutes" ] && { [ "$minutes" -le "$backup_margin" ] || [ "$minutes" -ge 1438 ]; }; then echo "the nightly backup is about to start"; return; fi
+  if pgrep -f "bin/(backup|restore)( |$)" > /dev/null; then echo "a backup is running"; return; fi
+  if running transmission; then
+    # A slow answer means that the disks can't keep up.
+    session="$(transmission_session 5 2>/dev/null)" || { echo "Transmission didn't answer within 5 seconds"; return; }
+    [ -n "$session" ] || { echo "Transmission didn't answer, or TRANSMISSION_KEY is wrong"; return; }
+    answer="$(transmission_rpc "$session" 5 '{"method":"torrent-get","arguments":{"fields":["status","rateDownload"]}}' 2>/dev/null \
+      | jq -r '.arguments.torrents | if any(.status == 1 or .status == 2) then "Transmission is checking a torrent"
+          elif (map(.rateDownload) | add // 0) > 50000 then "Transmission is downloading" else "" end')" \
+      || { echo "Transmission didn't answer within 5 seconds"; return; }
+    if [ -n "$answer" ]; then echo "$answer"; return; fi
+  fi
+  for entry in "${arrs[@]}"; do
+    read -r setting port <<< "$entry"
+    app="${setting%_KEY}"; app="${app,,}"; app="${app/_/-}"
+    running "$app" || continue
+    [ -n "${!setting:-}" ] || continue
+    for code in command 'queue?pageSize=1000'; do
+      answer="$(curl -fsS -m 30 -K - "http://127.0.0.1:$port/api/v3/$code" <<< "header = \"X-Api-Key: ${!setting}\"" 2>/dev/null \
+        | jq -r 'if type == "array" then any(.[]; (.status | IN("queued", "started"))
+              and (.name | test("Scan|Rename|Move|ManualImport|ProcessMonitoredDownloads|RefreshSeries|RefreshMovie")))
+            else any(.records[]; .trackedDownloadState == "importing") end')" || { echo "$app didn't answer: check $setting"; return; }
+      if [ "$answer" != false ]; then echo "$app is importing or reading its files"; return; fi
+    done
+  done
+}
+# 9>&-: a command left behind by an interruption must not keep the lock.
+pause() { sleep 60 9>&- & wait $!; }
+out_of_time() { [ "$hours" -gt 0 ] && [ "$SECONDS" -ge $(( hours * 3600 )) ]; }
+# wait_until_quiet: returns 1 if the time is up first
+wait_until_quiet() {
+  local before=""
+  while waiting="$(busy)"; [ -n "$waiting" ]; do
+    [ "$waiting" = "$before" ] || echo "  $(date +%H:%M) waiting: $waiting"
+    before="$waiting"
+    if out_of_time; then return 1; fi
+    pause
+  done
+  if out_of_time; then return 1; fi
+}
+# in_use <path>: Jellyfin has it open, so somebody is watching it
+in_use() {
+  local name folder open_files; name="$(name_of "$1")"; folder="${name%%/*}"
+  running jellyfin || return 1
+  open_files="$(docker exec -u "${PUID:-1000}" jellyfin sh -c "find /proc/[0-9]*/fd -type l -printf '%l\n' 2>/dev/null" 2>/dev/null || true)"
+  grep -qxF -- "${in_jellyfin[$folder]}/${name#*/}" <<< "$open_files"
+}
+
+# --- One file, from start to end
+saved=0; converted=0; kept=0; failures=0; why=""; result=""
+process() { # process <path> <keep the original: yes | "">
+  local before size after started=$SECONDS watched=0
+  before="$(signature "$1")"; size="${before%% *}"
+  if ! convert "$1"; then
+    rm -rf "$work"
+    [ "$(signature "$1" 2>/dev/null)" != "$before" ] || remember kept "$1" "$why"
+    echo "  kept       $(name_of "$1"): $why"; kept=$(( kept + 1 ))
+    # A few in a row point to the server, not to the files.
+    if [[ "$why" = "not converted:"* || "$why" = "the result"* || "$why" = "refused by"* ]]; then failures=$(( failures + 1 )); fi
+    [ "$failures" -lt 5 ] || die "5 files failed in a row, stopping. Try them again with: task convert-media -- --retry"
+    return 1
+  fi
+  failures=0
+  while in_use "$1"; do
+    [ "$watched" != 0 ] || echo "  $(date +%H:%M) waiting: somebody is watching this file"
+    watched=$(( watched + 1 ))
+    [ "$watched" -lt 240 ] || { echo "  later      $(name_of "$1"): still being watched"; rm -rf "$work"; return 1; }
+    pause
+  done
+  # Sonarr or Radarr may have replaced or removed it in the meantime.
+  if [ "$(signature "$1" 2>/dev/null)" != "$before" ]; then
+    echo "  later      $(name_of "$1"): changed during the conversion"; rm -rf "$work"; return 1
+  fi
+  after="$(stat -c %s "$result")"
+  put_in_place "$1" "$2" || die "the result couldn't be put in place of $1"
+  remember "done" "$1" "from $size bytes"
+  saved=$(( saved + size - after )); converted=$(( converted + 1 ))
+  printf '  converted  %s: %s -> %s (-%d%%), in %d min\n' "$(name_of "$1")" "$(gb "$size")" "$(gb "$after")" \
+    $(( (size - after) * 100 / size )) $(( (SECONDS - started + 59) / 60 ))
+}
+
+# --- One chosen file
+if [ -n "$file" ]; then
+  case "$file" in /*) ;; *) [ -e "$file" ] || file="$DATA/$file" ;; esac
+  file="$(realpath -- "$file")"
+  case "$mode" in undo|accept) file="${file%.original}" ;; esac
+  inside=""
+  for folder in "${folders[@]}"; do case "$file" in "$folder"/*) inside=yes ;; esac; done
+  [ -n "$inside" ] || die "$file isn't in one of Jellyfin's folders: ${folders[*]}"
+fi
+case "$mode" in
+  undo|accept)
+    [ -f "$file.original" ] || die "there is no original to handle: $file.original"
+    # shellcheck disable=SC2016
+    if [ "$mode" = undo ]; then steps='mv -fT -- "$1.original" "$1"'; else steps='[ -f "$1" ]; rm -- "$1.original"'; fi
+    docker run --rm --network none -v "$DATA:/data" --entrypoint bash "$image" -euc "cd /data; $steps" _ "./$(name_of "$file")"
+    if [ "$mode" = accept ]; then info "original deleted"; exit 0; fi
+    remember skip "$file" "put back with --undo"
+    info "the original is back, and won't be converted by --replace"
+    exit 0 ;;
+  try)
+    [ -f "$file" ] || die "no such file: $file"
+    case "${file,,}" in *.mkv|*.mp4|*.m4v) ;; *) die "only mkv and mp4 files can be converted" ;; esac
+    [ ! -e "$file.original" ] || die "already tried: use --accept or --undo first"
+    need_gpu
+    [ "$(free_space)" -gt $(( $(stat -c %s -- "$file") + reserve )) ] || die "not enough free space on $DATA"
+    wait_until_quiet
+    info "$(date '+%F %T') converting, with quality $quality"
+    process "$file" yes || exit 1
+    info "watch it in Jellyfin, then run: task convert-media -- --accept <file>, or --undo <file>"
+    exit 0 ;;
+esac
+
+# --- The whole library
+info "$(date '+%F %T') looking for H.264 videos"
+paths=(); keys=(); sizes=(); unread=()
+recent=$(( $(date +%s) - 3600 ))
+while IFS=$'\t' read -r -d '' size changed path; do
+  key="$(signature "$path") $(printf %q "$path")"
+  paths+=("$path"); keys+=("$key"); sizes+=("$size")
+  # A file that arrived less than an hour ago waits: it may still be being copied.
+  [ -n "${known[$key]:-}" ] || [ "${changed%.*}" -gt "$recent" ] || unread+=("$path")
+done < <(find "${folders[@]}" -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.m4v' \) -size +0 -printf '%s\t%C@\t%p\0' | sort -z -rn)
+if [ ${#unread[@]} -gt 0 ]; then
+  info "reading ${#unread[@]} files for the first time"
+  read_count=0
+  while IFS= read -r -d '' tracks && IFS= read -r -d '' pictures; do
+    path="${unread[$read_count]}"; read_count=$(( read_count + 1 ))
+    [ -e "$path" ] || continue
+    # Not remembered when it can't be read, so it's tried again next time.
+    if ! jq -e '.streams' <<< "$tracks" > /dev/null 2>&1; then echo "  can't read $(name_of "$path")"; continue; fi
+    found="$(verdict)"
+    remember "${found%% *}" "$path" "${found#* }"
+  done < <(for path in "${unread[@]}"; do printf '%s\0' "$(name_of "$path")"; done | probe)
+  wait $! || true   # until its container is gone: the next one has the same name
+  [ "$read_count" = ${#unread[@]} ] || die "stopped after reading $read_count of ${#unread[@]} files"
+fi
+# Forget the files that are gone.
+for i in "${!paths[@]}"; do
+  [ -n "${known[${keys[$i]}]:-}" ] || continue
+  printf '%s\t%s\t%s\n' "${known[${keys[$i]}]%% *}" "${keys[$i]}" "${known[${keys[$i]}]#* }"
+done > "$state.new"
+mv "$state.new" "$state"
+
+todo=(); total=0
+for i in "${!paths[@]}"; do
+  [ "${known[${keys[$i]}]:-}" = "todo todo" ] || continue
+  todo+=("${paths[$i]}"); total=$(( total + sizes[i] ))
+  [ "$mode" != list ] || printf '  %10s  %s\n' "$(gb "${sizes[$i]}")" "$(name_of "${paths[$i]}")"
+done
+if [ "$mode" = list ]; then
+  echo "== Left alone"
+  for i in "${!paths[@]}"; do echo "${known[${keys[$i]}]:-skip unreadable, or less than an hour old}"; done \
+    | sed -nE 's/^kept .*/tried, and kept as they were/p; s/^skip //p; s/^done .*/already converted/p' | sort | uniq -c | sort -rn
+  find "${folders[@]}" -type f -name '*.original' -printf 'waiting for --accept or --undo: %P\n'
+  info "${#todo[@]} files to convert, $(gb "$total"), $(gb "$(free_space)") free (nothing changed)"
+  need_gpu
+  info "the graphics card is ready"
+  exit 0
+fi
+
+[ ${#todo[@]} -gt 0 ] || { info "nothing to convert"; heartbeat UPTIME_KUMA_PUSH_CONVERT; exit 0; }
+need_gpu
+info "${#todo[@]} files to convert, $(gb "$total"), with quality $quality"
+waiting=""; ended="all done"
+for path in "${todo[@]}"; do
+  if [ "$limit" -gt 0 ] && [ "$converted" -ge "$limit" ]; then ended="stopped after $limit files"; break; fi
+  wait_until_quiet || { ended="time is up"; break; }
+  [ -f "$path" ] || continue
+  if [ "$(free_space)" -le $(( $(stat -c %s -- "$path") + reserve )) ]; then
+    die "stopped: not enough free space on $DATA for $(name_of "$path"). $converted converted, $(gb "$saved") saved"
+  fi
+  if in_use "$path"; then echo "  later      $(name_of "$path"): somebody is watching it"; continue; fi
+  process "$path" "" || true
+done
+info "$(date '+%F %T') $ended: $converted converted, $(gb "$saved") saved, $kept kept as they were"
+# No report to Uptime Kuma, so a wrong key doesn't stop the conversions forever without anyone noticing.
+case "$waiting" in *"didn't answer"*) die "$waiting" ;; esac
+heartbeat UPTIME_KUMA_PUSH_CONVERT

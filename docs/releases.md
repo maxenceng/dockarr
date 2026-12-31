@@ -6,6 +6,29 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.14.0
+
+**What changed.** `task convert-media` converts the H.264 videos of the Jellyfin library to H.265 on an NVIDIA graphics card. Nothing
+runs unless asked, and originals are only deleted with an explicit option. It uses the ffmpeg of Jellyfin's image, which is
+already on the server and works with older drivers than ffmpeg's newest builds. The code that talks to Transmission moved from
+`bin/clean-torrents` to `bin/lib.sh`, since both commands use it.
+
+**What went well**
+- Tested with a real NVIDIA card (RTX 3070), short clips made from an open film, and a fake Transmission, Sonarr and Radarr. Among
+  others: interruptions, a killed run, a full disk, damaged originals and results, odd file names, and a file replaced meanwhile.
+- Reading Jellyfin's code first showed that it only reads a file again when its date changes. Keeping the exact date would have
+  left it believing that converted files were still H.264.
+
+**What went wrong**
+- The first version accepted a damaged original, because the card skips damaged parts without an error. It also lost covers and
+  marked some subtitles as default. The tests with damaged and complete files found all three.
+- An interrupted run could keep its lock, so the next one refused to start. Fixed too.
+
+**To follow up**
+- Not tested before the release: a whole film, 4K, the GTX 16 series, a real Transmission, Sonarr, Radarr and Jellyfin, and a full
+  night of conversions. The first run on a server is the list, then one `--try`.
+- The default quality comes from one scene of one film. Grainy films and animation may need another value.
+
 ## 3.13.2
 
 **What changed.** The repo has a license, MIT. Until now anyone could read it, but nothing gave them the right to reuse it.

@@ -56,6 +56,7 @@ Plays your films and series. [Documentation](https://jellyfin.org/docs/)
 - **Data:** `$CONFIG/jellyfin`. Reads `movies`, `tv`, `movies-anime` and `tv-anime` from `$DATA`.
 - **First start:** create the admin account, then add a library for each of `/movies`, `/tv`, `/movies-anime` and `/tv-anime`.
 - **Good to know:** the two `JELLYFIN_FFmpeg__` settings make it analyse more of each file, so it finds all the tracks.
+  With an NVIDIA graphics card, `task convert-media` makes the library smaller ([monitoring.md](monitoring.md#smaller-videos)).
 
 ### jellyseerr
 

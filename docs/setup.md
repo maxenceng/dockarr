@@ -89,8 +89,9 @@ Values are taken literally, so `$` needs no escaping. Only a space followed by `
 | `TUDUDI_MCP` | `false` | `true` lets AI assistants use Tududi through MCP. |
 | `SPEEDTEST_SCHEDULE` | `6 */6 * * *` | When Speedtest Tracker runs a test, in cron format. |
 | `NTFY_UPSTREAM` | `https://ntfy.sh` | Wakes up the ntfy app on iPhones. Empty turns it off ([details](services.md#ntfy)). |
-| `UPTIME_KUMA_PUSH_BACKUP`, `UPTIME_KUMA_PUSH_DISKS`, `UPTIME_KUMA_PUSH_CLEANUP`, `UPTIME_KUMA_PUSH_TORRENTS` | none | Tokens of Uptime Kuma push checks, which alert you when the backup, the disk check, the cleanup or the torrent cleanup didn't run ([how](monitoring.md#jobs-that-stop-running)). |
+| `UPTIME_KUMA_PUSH_BACKUP`, `UPTIME_KUMA_PUSH_DISKS`, `UPTIME_KUMA_PUSH_CLEANUP`, `UPTIME_KUMA_PUSH_TORRENTS`, `UPTIME_KUMA_PUSH_CONVERT` | none | Tokens of Uptime Kuma push checks, which alert you when the backup, the disk check, the cleanup, the torrent cleanup or the video conversion didn't run ([how](monitoring.md#jobs-that-stop-running)). |
 | `TORRENTS_PRIVATE_DAYS` | `183` | How many days a private torrent is kept by `task clean-torrents` ([monitoring.md](monitoring.md#old-torrents)). |
+| `CONVERT_MEDIA_QUALITY` | `28` | Picture quality of `task convert-media`, from `1` (best, biggest files) to `51` ([monitoring.md](monitoring.md#quality)). |
 | `DISK_ALERT_PERCENT` | `90` | How full a disk can get before `task disks` warns ([monitoring.md](monitoring.md#disks)). |
 | `LOG_LEVEL`, `LOG_HTML`, `CAPTCHA_SOLVER` | `info`, `false`, `none` | FlareSolverr's own settings. Not in `.env.example`. |
 

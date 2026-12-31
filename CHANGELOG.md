@@ -6,6 +6,18 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.14.0 - 2026-12-31
+
+### Added
+
+- `task convert-media` makes your Jellyfin library smaller: it converts the H.264 (x264) videos to H.265 (x265) on an NVIDIA
+  graphics card. Sound, subtitles, chapters and file names stay the same, and a result is only used after it was checked and if
+  it saves at least 20%. On its own, it only lists what it would convert. `task convert-media -- --try <file>` converts one and
+  keeps the original, so you can compare. `task convert-media -- --replace` converts everything and **deletes the originals**, and
+  `-- --install --replace` does it every night. It waits while Transmission, Sonarr, Radarr or the backup are busy. Optional
+  settings: `CONVERT_MEDIA_QUALITY`, and `UPTIME_KUMA_PUSH_CONVERT` to be alerted when it stops running. If your Sonarr or Radarr
+  scores x265, read [this](docs/monitoring.md#smaller-videos) first. Without an NVIDIA card, it changes nothing.
+
 ## 3.13.2 - 2026-12-28
 
 ### Added

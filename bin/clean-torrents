@@ -23,24 +23,9 @@ running transmission || die "transmission is not running"
 
 days="${TORRENTS_PRIVATE_DAYS:-183}"
 [[ "$days" =~ ^[0-9]+$ ]] || die "TORRENTS_PRIVATE_DAYS must be a number of days, got: $days"
-# The ports published by the stacks, so the addresses in the settings (made for a browser) don't matter here.
-transmission=http://127.0.0.1:9091/transmission/rpc
-arrs=("SONARR_KEY 8989" "SONARR_ANIME_KEY 9989" "RADARR_KEY 7878" "RADARR_ANIME_KEY 8878")
-
-# The passwords go through a file descriptor so they don't show in the process list.
-transmission_auth() {
-  local key="${TRANSMISSION_KEY:-}"
-  [ -n "$key" ] || return 0
-  key="${key//\\/\\\\}"; key="${key//\"/\\\"}"
-  printf 'user = ":%s"\n' "$key"
-}
-# Transmission answers 409 with a session id first, to be sent back with each request.
-session="$(curl -sS -m 20 -o /dev/null -D - -K <(transmission_auth) "$transmission" \
-  | tr -d '\r' | awk -F': ' 'tolower($1) == "x-transmission-session-id" { print $2 }')"
-[ -n "$session" ] || die "Transmission didn't answer at $transmission, or TRANSMISSION_KEY is wrong"
-rpc() {
-  curl -fsS -m 300 -H "X-Transmission-Session-Id: $session" -K <(transmission_auth) -d @- "$transmission" <<< "$1"
-}
+session="$(transmission_session 20)"
+[ -n "$session" ] || die "Transmission didn't answer, or TRANSMISSION_KEY is wrong"
+rpc() { transmission_rpc "$session" 300 "$1"; }
 
 # imported <hash>: whether the torrent can go, as far as Sonarr and Radarr know. Prints the reason when it can't.
 imported() {

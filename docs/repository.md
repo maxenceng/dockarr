@@ -47,6 +47,7 @@
 | `bin/check-disks` | Checks the disks and the free space, for `task disks` |
 | `bin/cleanup` | Removes unused Docker images and build cache |
 | `bin/clean-torrents` | Removes public and old private torrents with their files, for `task clean-torrents` |
+| `bin/convert-media` | Converts the H.264 videos of the Jellyfin library to H.265, for `task convert-media` |
 | `bin/mealie-ingredients` | Runs the ingredients script in Mealie, or every night |
 | `bin/pull-env` | Updates the private settings repo. Run by Komodo. |
 | `bin/roll-key` | Replaces the encryption key of one machine |
