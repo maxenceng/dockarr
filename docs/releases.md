@@ -6,6 +6,25 @@ updating is in the [changelog](../CHANGELOG.md), not here.
 A report is written with its release. If a problem only shows up afterwards, it's added to the same report.
 The reports for 2.0.0 to 3.6.1 were written afterwards, from the notes made during the work.
 
+## 3.15.1
+
+**What changed.** `task convert-media` could give up on a video that would have become much smaller. It now measures how much is
+done correctly, says which size it expected when it stops early, and tries again the videos that 3.15.0 stopped.
+
+**What went well**
+- One stopped film was converted to the end, to check the estimate. It would have become 53% smaller. The film itself wasn't touched.
+- The rule for stopping was right, only the time given to it was wrong. With the right time, the estimate for that film stayed within
+  7% of the real size. It wouldn't have stopped the five videos converted before either.
+
+**What went wrong**
+- 3.15.0 used the time that ffmpeg reports. With subtitles that have long silences, that time stands still for minutes while the
+  file grows, so the result looked too big. The tests of 3.15.0 only used clips without such subtitles.
+
+**To follow up**
+- Not tested before the release: the new version on a whole film and on a GTX 16 card. It was tested on an RTX 3070, with one clip
+  that has such subtitles and one that deserves to be stopped. Those tests were done by hand, none was added to the repo.
+- `--replace` on real films and a full night of conversions haven't been tried yet.
+
 ## 3.15.0
 
 **What changed.** Four improvements of `task convert-media`, found by comparing it with [Tdarr](https://home.tdarr.io/): it leaves
@@ -21,6 +40,8 @@ makes 10-bit videos. It also waits while Sonarr or Radarr reads a title's files,
 **What went wrong**
 - 3.14.0 only waited for imports. It looked for "Scan" in the names of the tasks, and "RescanMovie" is written with a small "s". Its
   tests only had an import. A wait with nothing to wait for looks like success, so the new test makes it wait first.
+- Found after the release: it could stop early on videos with subtitles that have long silences, although they would have become
+  much smaller. Their originals were kept. Fixed in 3.15.1.
 
 **To follow up**
 - Not tested before the release: the new version on a whole film and on a GTX 16 card, and the request to a real Sonarr or Radarr.

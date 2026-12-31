@@ -133,8 +133,8 @@ that can't be copied. A result replaces the original only if:
 - it plays from start to end, with as many pictures as were converted and the length of the original;
 - ffmpeg found nothing damaged in the original, and the original didn't change in the meantime.
 
-While it converts, it estimates the final size, from 20% of the video on. If that is clearly too big, it stops there and keeps the
-original.
+While it converts, it estimates the final size, from 20% of the video on. If that is clearly too big, it stops there, keeps the
+original, and says what size it expected.
 
 ### Videos that are already small
 

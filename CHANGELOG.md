@@ -6,6 +6,17 @@ Each version here becomes a GitHub release when it reaches master. Versions foll
 - **minor**: new features or app updates, `git pull` and `task <stack>-up` are enough;
 - **patch**: fixes.
 
+## 3.15.1 - 2026-12-31
+
+### Fixed
+
+- `task convert-media` could stop early on a video that would have become much smaller, if it has subtitles with long silences. It
+  thought that less of the video was done than in reality. The videos stopped by 3.15.0 are tried again by themselves.
+
+### Changed
+
+- When it stops early, it now says which final size it expected and what the limit was.
+
 ## 3.15.0 - 2026-12-31
 
 ### Changed

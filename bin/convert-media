@@ -255,30 +255,33 @@ damaged() { grep -qE '\[(in#|matroska|mov)|corrupt|Invalid data|error while deco
 # enough, and it must be 10% too big. When in doubt it goes on, and stops at the limit itself.
 too_big() {
   local size time
-  size="$(last_value total_size "$work/encoded")"; time="$(last_value out_time_us "$work/encoded")"
+  size="$(last_value total_size "$work/encoded")"
+  # The time of the last picture. Not "out_time" from the progress: it's the time of the track that is the furthest behind, and
+  # stands still for minutes when nobody speaks and there are subtitles. The last line can be incomplete.
+  time="$(tail -n 2 "$work/pictures" 2>/dev/null | sed -nE '1s/^([0-9]+)(\..*)?$/\1/p')"
   [ -n "$size" ] && [ -n "$time" ] || return 1
-  time=$(( time / 1000000 ))
   share=$(( time * 100 / ($2 + 1) ))
   # Two marks at least 5% apart: the recent rate is counted from the older one.
   if [ $(( share - mark_share )) -ge 5 ]; then
     old_size=$mark_size; old_time=$mark_time; mark_size=$size; mark_time=$time; mark_share=$share
   fi
   [ "$share" -ge 20 ] && [ "$time" -gt "$old_time" ] || return 1
-  awk -v size="$size" -v time="$time" -v old_size="$old_size" -v old_time="$old_time" -v limit="$1" -v length_="$2" 'BEGIN {
+  estimate="$(awk -v size="$size" -v time="$time" -v old_size="$old_size" -v old_time="$old_time" -v length_="$2" 'BEGIN {
     rate = size / time; recent = (size - old_size) / (time - old_time); if (recent < rate) rate = recent
-    exit !(size + rate * (length_ - time) > limit * 1.1) }'
+    printf "%.0f", size + rate * (length_ - time) }')"
+  [ "$estimate" -gt $(( $1 * 11 / 10 )) ]
 }
 # encode <bytes> <seconds> <option>...: ffmpeg, stopped early if the result would be too big. Then returns 0 with $gave_up set.
 encode() {
-  local limit="$1" seconds="$2" share=0 mark_share=0 mark_size=0 mark_time=0 old_size=0 old_time=0 code=0; shift 2
+  local limit="$1" seconds="$2" share=0 mark_share=0 mark_size=0 mark_time=0 old_size=0 old_time=0 code=0 estimate=0; shift 2
   gave_up=""
-  rm -f "$work/encoded"
+  rm -f "$work/encoded" "$work/pictures"
   start_ffmpeg "$@"
   while kill -0 "$tool" 2>/dev/null; do
     sleep 5 9>&- & wait $!
     if [ -f "$work/encoded" ] && too_big "$limit" "$seconds"; then
       docker kill "$container" > /dev/null 2>&1 || true   # fails if it has just finished
-      gave_up="$share"
+      gave_up="stopped after $share% of it: about $(gb "$estimate") at the end, for a limit of $(gb "$limit")"
       break
     fi
   done
@@ -333,8 +336,9 @@ convert() {
   # Stops by itself once the result is too big to be useful.
   most=$(( size * (100 - min_saving) / 100 ))
   length="$(jq -r '.format.duration | tonumber | floor' <<< "$tracks")"
-  encode "$most" "$length" "${input[@]}" "${copy[@]}" -fs "$most" -progress /work/encoded "/work/result.$extension" || { failed $? "not converted"; return 1; }
-  if [ -n "$gave_up" ]; then why="would save less than $min_saving% (stopped after $gave_up% of it)"; return 1; fi
+  encode "$most" "$length" "${input[@]}" "${copy[@]}" -fs "$most" -progress /work/encoded \
+    "-stats_enc_post:$index" /work/pictures "-stats_enc_post_fmt:$index" '{t}' "/work/result.$extension" || { failed $? "not converted"; return 1; }
+  if [ -n "$gave_up" ]; then why="would save less than $min_saving% ($gave_up)"; return 1; fi
   if damaged; then why="the original is damaged: $(last_error)"; return 1; fi
   if [ "$(stat -c %s "$result")" -ge $(( most * 99 / 100 )) ]; then why="would save less than $min_saving%"; return 1; fi
   same_tracks full "$result" "$depth" || return 1
@@ -529,8 +533,8 @@ while IFS=$'\t' read -r -d '' size changed path; do
   key="$(signature "$path") $(printf %q "$path")"
   paths+=("$path"); keys+=("$key"); sizes+=("$size")
   # A file that arrived less than an hour ago waits: it may still be being copied.
-  # Notes of version 3.14.0 don't have the bitrate: read once more.
-  [ "${known[$key]:-}" != "todo todo" ] || known[$key]=""
+  # Notes of version 3.14.0 don't have the bitrate: read once more. And 3.15.0 stopped some files by mistake, those are tried again.
+  if [[ "${known[$key]:-}" = "todo todo" || "${known[$key]:-}" =~ ^kept\ would\ save.*\(stopped\ after\ [0-9]+%\ of\ it\)$ ]]; then known[$key]=""; fi
   [ -n "${known[$key]:-}" ] || [ "${changed%.*}" -gt "$recent" ] || unread+=("$path")
 done < <(find "${folders[@]}" -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.m4v' \) -size +0 -printf '%s\t%C@\t%p\0' | sort -z -rn)
 if [ ${#unread[@]} -gt 0 ]; then
